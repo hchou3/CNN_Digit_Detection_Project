@@ -11,28 +11,53 @@ from preprocess.preprocess import iou
 
 # Proposals
 
-def mser_boxes(gray, min_area=30, max_area_ratio=0.25, delta=5):
-    """Finds MSER regions, both dark-on-light and light-on-dark.
+def proposal_channels(image, mode="gray"):
+    """Single-channel images to run MSER on.
 
     Args:
-        gray (numpy.array): grayscale uint8 image.
+        image (numpy.array): color BGR uint8 image (after lighting correction).
+        mode (str): "gray" (brightness only), "hsv" (gray and saturation, for
+                    digits that differ from the background in color more than
+                    brightness) or "bgr" (gray and each color channel).
+
+    Returns:
+        list: grayscale-like uint8 images.
+    """
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    if mode == "hsv":
+        return [gray, cv2.cvtColor(image, cv2.COLOR_BGR2HSV)[:, :, 1]]
+    if mode == "bgr":
+        return [gray] + [image[:, :, c] for c in range(3)]
+    return [gray]
+
+
+def mser_boxes(channels, min_area=30, max_area_ratio=0.25, delta=5):
+    """Finds MSER regions in each channel and its inverse (dark-on-light and light-on-dark).
+
+    Args:
+        channels (numpy.array or list): one grayscale uint8 image, or several.
         min_area (int): smallest region in pixels.
         max_area_ratio (float): largest region as a fraction of the image area.
-        delta (int): MSER stability step; smaller finds more regions.
+        delta (int): MSER stability step; smaller finds more (less stable) regions.
 
     Returns:
         list: boxes as dicts with left, top, width and height values.
     """
+    if isinstance(channels, np.ndarray):
+        channels = [channels]
+    h, w = channels[0].shape[:2]
+
     mser = cv2.MSER_create()
     mser.setDelta(delta)
     mser.setMinArea(min_area)
-    mser.setMaxArea(int(gray.shape[0] * gray.shape[1] * max_area_ratio))
+    mser.setMaxArea(int(h * w * max_area_ratio))
 
     boxes = []
-    for img in (gray, 255 - gray):
-        _, bboxes = mser.detectRegions(img)
-        for x, y, w, h in bboxes:
-            boxes.append({"left": int(x), "top": int(y), "width": int(w), "height": int(h)})
+    for channel in channels:
+        for img in (channel, 255 - channel):
+            _, bboxes = mser.detectRegions(img)
+            for x, y, bw, bh in bboxes:
+                boxes.append({"left": int(x), "top": int(y), "width": int(bw), "height": int(bh)})
     return boxes
 
 

@@ -5,7 +5,7 @@ import cv2
 import numpy as np
 import torch
 
-from tools import (mser_boxes, filter_boxes, dedupe, window_boxes, limit_size, estimate_noise, denoise,
+from tools import (mser_boxes, proposal_channels, filter_boxes, dedupe, window_boxes, limit_size, estimate_noise, denoise,
                    fix_lighting, rotate_image)
 from preprocess.preprocess import crop_digit, iou, check_overlap
 from training.Dataset import normalize_crop, normalize_imagenet
@@ -22,10 +22,15 @@ WEIGHTS = {"a": os.path.join("weights", "CustomCNN-50-Epochs.pt"),
            "b": os.path.join("weights", "VGG16-40-Epochs.pt")}
 
 BACKGROUND = 10
-MIN_SCORE = 0.9    # confidence needed to start a number
-LINE_SCORE = 0.5   # lower confidence accepted for a digit in line with an accepted one
+MIN_SCORE = 0.95
+LINE_SCORE = 0.8
+
 NMS_IOU = 0.3
 ANGLES = [0, -30, 30, -60, 60]
+
+MSER_DELTA = 2           # smaller finds more, less stable regions
+MSER_MIN_AREA = 30       # smallest region in pixels
+MSER_CHANNELS = "bgr"   # "gray", "hsv" or "bgr"
 SAVE_DEBUG = True  # set False for the final submission
 
 
@@ -164,9 +169,9 @@ def read_number(model, image, model_name):
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     clean = denoise(image, estimate_noise(gray))
 
-    proposal_gray = cv2.cvtColor(fix_lighting(clean), cv2.COLOR_BGR2GRAY)
+    lit = fix_lighting(clean)
 
-    boxes = mser_boxes(proposal_gray)
+    boxes = mser_boxes(proposal_channels(lit, MSER_CHANNELS), min_area=MSER_MIN_AREA, delta=MSER_DELTA)
     boxes = filter_boxes(boxes, image.shape)
     boxes = dedupe(boxes)
     boxes = [w for b in boxes for w in window_boxes(b, image.shape)]
@@ -261,7 +266,7 @@ if __name__ == "__main__":
     model = load_model(MODEL)
 
     for i in range(1, 6):
-        name = "{}.png".format(i)  # output name is always N.png
+        name = "{}.png".format(i)
         matches = [f for f in os.listdir(INPUT_DIR) if os.path.splitext(f)[0] == str(i)]
         image = cv2.imread(os.path.join(INPUT_DIR, matches[0])) if matches else None
         if image is None:

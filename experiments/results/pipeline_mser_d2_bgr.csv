@@ -1,0 +1,201 @@
+image,truth,predicted,result,seconds
+134.png,40,401,extra digits,0.33
+309.png,3,3,correct,1.02
+313.png,16,16,correct,0.68
+380.png,124,124,correct,0.45
+490.png,6,0,wrong digits,0.43
+580.png,38,138,extra digits,3.01
+635.png,48,48,correct,0.15
+644.png,18,18,correct,0.29
+714.png,45,45,correct,0.2
+880.png,132,132,correct,4.38
+953.png,94,04,wrong digits,0.32
+1019.png,478,478,correct,0.38
+1095.png,0,1,wrong digits,1.08
+1122.png,2,2,correct,0.21
+1262.png,35,35,correct,0.26
+1293.png,69,69,correct,3.52
+1358.png,17,17,correct,0.58
+1364.png,23,23,correct,0.85
+1454.png,21,21,correct,0.46
+1455.png,81,81,correct,0.35
+1570.png,13,13,correct,0.23
+1582.png,511,156,wrong digits,1.72
+1594.png,155,155,correct,0.59
+1598.png,47,47,correct,0.31
+1990.png,113,13,missing digits,0.23
+2253.png,105,735111711,extra digits,6.58
+2279.png,110,710,wrong digits,0.16
+2289.png,44,44,correct,0.29
+2328.png,34,34,correct,0.43
+2360.png,15,15,correct,0.26
+2459.png,33,33,correct,0.62
+2467.png,21,21,correct,1.88
+2532.png,330,3,missing digits,0.35
+2552.png,6,6,correct,0.27
+2580.png,209,209,correct,0.29
+2596.png,9,9,correct,0.32
+2605.png,76,76,correct,2.73
+2631.png,54,54,correct,2.0
+2750.png,1264,1264,correct,1.28
+2953.png,2,2,correct,0.26
+3049.png,33,33,correct,0.2
+3060.png,3,,nothing found,0.91
+3065.png,65,65,correct,0.33
+3126.png,110,110,correct,0.24
+3145.png,31,31,correct,0.34
+3159.png,6,6,correct,0.23
+3240.png,42,42,correct,0.34
+3374.png,3070,3070,correct,3.11
+3379.png,115,115,correct,2.23
+3515.png,17,17,correct,0.14
+3602.png,83,8542,extra digits,12.91
+3619.png,34,34,correct,0.5
+3630.png,84,84,correct,0.14
+3640.png,1,11,extra digits,2.0
+3663.png,197,197,correct,0.27
+3780.png,37,3,missing digits,0.25
+3881.png,4,4,correct,0.27
+3971.png,29,29,correct,0.29
+4016.png,12,12,correct,0.48
+4020.png,19,19,correct,0.49
+4037.png,524,524,correct,0.67
+4090.png,49,49,correct,0.24
+4154.png,18,18,correct,0.6
+4192.png,15,41411,extra digits,6.56
+4198.png,16,16,correct,0.17
+4215.png,29,29,correct,0.27
+4314.png,14,14,correct,2.42
+4375.png,245,245,correct,0.52
+4383.png,20,20,correct,0.28
+4478.png,71,71,correct,0.67
+4483.png,55,35,wrong digits,2.2
+4559.png,98,00,wrong digits,2.44
+4631.png,36,69,wrong digits,5.42
+4644.png,49,49,correct,0.24
+4814.png,15,15,correct,0.23
+4833.png,39,39,correct,0.26
+4893.png,67,67,correct,0.24
+4930.png,8,78,extra digits,2.92
+4952.png,14,14,correct,0.35
+5002.png,68,68,correct,0.49
+5003.png,260,260,correct,2.09
+5096.png,169,169,correct,0.39
+5119.png,45,145,extra digits,0.58
+5166.png,21,21,correct,0.49
+5334.png,38,381,extra digits,2.66
+5382.png,8,8,correct,0.34
+5527.png,44,44,correct,0.18
+5572.png,12,12,correct,18.03
+5584.png,10,10,correct,0.42
+5604.png,17,17,correct,0.1
+5607.png,62,62,correct,0.27
+5630.png,15,15,correct,0.36
+5641.png,16,16,correct,0.37
+5683.png,31,1,missing digits,0.58
+5817.png,11,111,extra digits,4.36
+5892.png,20,20,correct,0.31
+5963.png,15,215,extra digits,3.3
+6049.png,19,19,correct,1.64
+6085.png,19,171,extra digits,2.1
+6164.png,5,5,correct,0.46
+6166.png,19,19,correct,0.47
+6169.png,39,39,correct,0.5
+6225.png,39,9,missing digits,2.75
+6339.png,70,0,missing digits,0.47
+6344.png,30,30,correct,0.24
+6447.png,3,3,correct,0.2
+6492.png,105,15,missing digits,1.41
+6525.png,84,84,correct,0.31
+6784.png,22,2,missing digits,0.45
+6847.png,44,40,wrong digits,6.23
+6892.png,51,51,correct,0.28
+6944.png,42,42,correct,0.23
+6977.png,16,16,correct,0.24
+7050.png,8,,nothing found,2.34
+7196.png,13,111,extra digits,3.57
+7213.png,142,142,correct,0.5
+7243.png,20,20,correct,0.29
+7367.png,43,43,correct,0.44
+7537.png,42,42,correct,0.26
+7706.png,151,151,correct,3.9
+7812.png,54,54,correct,0.35
+7891.png,36,36,correct,0.29
+7974.png,98,98,correct,0.33
+8134.png,21,21,correct,0.37
+8376.png,232,23,missing digits,0.72
+8377.png,18,118,extra digits,5.43
+8399.png,24,24,correct,0.2
+8440.png,63,63,correct,0.23
+8541.png,64,6,missing digits,0.5
+8551.png,57,57,correct,0.31
+8594.png,14,14,correct,0.29
+8643.png,136,136,correct,0.55
+8762.png,20,120,extra digits,0.21
+8843.png,15,15,correct,0.31
+8964.png,43,43,correct,0.35
+9000.png,20,20,correct,0.31
+9019.png,17,71111,extra digits,31.44
+9035.png,23,23,correct,1.33
+9058.png,45,45,correct,0.27
+9244.png,33,33,correct,1.18
+9370.png,75,1715,extra digits,6.21
+9439.png,3,3,correct,0.62
+9507.png,41,41,correct,0.2
+9550.png,10,10,correct,0.68
+9693.png,28,28,correct,0.31
+9766.png,314,34,missing digits,0.8
+9898.png,18,18,correct,0.15
+9996.png,183,183,correct,0.75
+10165.png,92,692,extra digits,4.82
+10177.png,14,4,missing digits,0.4
+10186.png,4,11,extra digits,10.82
+10210.png,19,19,correct,0.19
+10260.png,49,4491,extra digits,2.02
+10479.png,3,3,correct,0.33
+10613.png,110,110,correct,0.5
+10631.png,64,6,missing digits,0.24
+10636.png,22,1221,extra digits,2.66
+10645.png,4,4,correct,0.34
+10684.png,44,44,correct,0.42
+10937.png,142,71424,extra digits,4.83
+11058.png,20,20,correct,0.14
+11113.png,12,12,correct,0.24
+11254.png,2,2,correct,0.32
+11325.png,3,3,correct,0.25
+11349.png,108,108,correct,0.23
+11365.png,89,89,correct,0.33
+11415.png,208,208,correct,0.81
+11481.png,135,135,correct,0.31
+11510.png,40,740,extra digits,25.43
+11533.png,7,7,correct,0.26
+11592.png,65,65,correct,0.31
+11709.png,12,12,correct,0.38
+11713.png,19,19,correct,0.94
+11753.png,71,71,correct,0.33
+11762.png,53,53,correct,0.21
+11832.png,3,137,extra digits,1.48
+11836.png,40,41,wrong digits,1.85
+11841.png,263,3921,extra digits,54.24
+11891.png,415,51341,extra digits,5.93
+11964.png,34,34,correct,0.22
+11974.png,16,16,correct,2.87
+12129.png,23,23,correct,0.35
+12175.png,8,8,correct,0.17
+12263.png,80,80,correct,0.55
+12320.png,57,157,extra digits,14.4
+12332.png,199,199,correct,2.12
+12364.png,81,8,missing digits,0.34
+12413.png,299,299,correct,0.48
+12436.png,4,4,correct,0.33
+12511.png,85,177,extra digits,7.81
+12591.png,47,47,correct,0.28
+12673.png,57,57,correct,0.19
+12734.png,65,65,correct,0.27
+12784.png,49,1449,extra digits,9.57
+12794.png,47,47,correct,2.78
+12810.png,72,2,missing digits,0.61
+13006.png,47,4747,extra digits,68.73
+13012.png,23,23,correct,0.49
+13043.png,87,27,wrong digits,0.75
+13060.png,1018,1018,correct,0.42
