@@ -1,3 +1,4 @@
+"""Final Project: Digit Detection and Recognition with CNNs"""
 import os
 import time
 
@@ -5,33 +6,33 @@ import cv2
 import numpy as np
 import torch
 
-from tools import (mser_boxes, proposal_channels, filter_boxes, dedupe, window_boxes, limit_size, estimate_noise, denoise,
-                   fix_lighting, rotate_image)
+from tools import (mser_boxes, proposal_channels, filter_boxes, dedupe, window_boxes, limit_size,
+                   estimate_noise, denoise, fix_lighting, rotate_image)
 from preprocess.preprocess import crop_digit, iou, check_overlap
 from training.Dataset import normalize_crop, normalize_imagenet
 from training.models import ModelA, ModelB
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
+# I/O directories
 INPUT_DIR = "input_images"
 OUTPUT_DIR = "graded_images"
 DEBUG_DIR = os.path.join("output", "debug")
 
-MODEL = "a" # Set "a" or "b"
+MODEL = "a"  # "a" = CustomCNN, "b" = VGG16
 WEIGHTS = {"a": os.path.join("weights", "CustomCNN-50-Epochs.pt"),
            "b": os.path.join("weights", "VGG16-40-Epochs.pt")}
 
 BACKGROUND = 10
-MIN_SCORE = 0.95
-LINE_SCORE = 0.8
-
+MIN_SCORE = 0.95   # confidence needed to start a number
+LINE_SCORE = 0.8   # confidence needed to join a number next to a confident digit
 NMS_IOU = 0.3
-ANGLES = [0, -30, 30, -60, 60]
+ANGLES = [0, -30, 30, -60, 60]  # upright first, then larger rotations
 
-MSER_DELTA = 2           # smaller finds more, less stable regions
-MSER_MIN_AREA = 30       # smallest region in pixels
-MSER_CHANNELS = "bgr"   # "gray", "hsv" or "bgr"
-SAVE_DEBUG = True  # set False for the final submission
+MSER_DELTA = 2
+MSER_MIN_AREA = 30
+MSER_CHANNELS = "bgr"  # "gray", "hsv" or "bgr"
+SAVE_DEBUG = False
 
 
 def load_model(name):
@@ -41,13 +42,27 @@ def load_model(name):
     return model
 
 
+def propose(image):
+    """Denoises the image and returns the MSER proposals after each stage."""
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    clean = denoise(image, estimate_noise(gray))
+    lit = fix_lighting(clean)
+
+    stages = {}
+    stages["mser"] = mser_boxes(proposal_channels(lit, MSER_CHANNELS), min_area=MSER_MIN_AREA, delta=MSER_DELTA)
+    stages["filter"] = filter_boxes(stages["mser"], image.shape)
+    stages["dedupe"] = dedupe(stages["filter"])
+    stages["windows"] = [w for b in stages["dedupe"] for w in window_boxes(b, image.shape)]
+    return clean, stages
+
+
 def classify_boxes(model, image, boxes, name):
     if not boxes:
         return np.array([], dtype=int), np.array([])
 
     crops = []
     for box in boxes:
-        crop = crop_digit(image, box)  # 32x32, same as the training crops
+        crop = crop_digit(image, box)
         if name == "b":
             crop = cv2.resize(crop, (64, 64), interpolation=cv2.INTER_LINEAR)
             crops.append(normalize_imagenet(crop))
@@ -60,40 +75,32 @@ def classify_boxes(model, image, boxes, name):
     return labels.numpy(), scores.numpy()
 
 
-def same_digit(a, b):
-    """True if two boxes sit on the same digit: centers too close for neighboring digits."""
-    ax, ay = a["left"] + a["width"] / 2.0, a["top"] + a["height"] / 2.0
-    bx, by = b["left"] + b["width"] / 2.0, b["top"] + b["height"] / 2.0
+def _center(b):
+    return b["left"] + b["width"] / 2.0, b["top"] + b["height"] / 2.0
+
+
+def _same_digit(a, b):
+    (ax, ay), (bx, by) = _center(a), _center(b)
     h = min(a["height"], b["height"])
     return abs(ax - bx) < 0.45 * h and abs(ay - by) < 0.5 * h
 
-def nms(boxes, labels, scores, max_iou=NMS_IOU):
-    """Greedy non-maximum suppression: keep the most confident box, drop boxes on the same digit, repeat.
 
-    A box is dropped if it overlaps the kept box (IoU), lies mostly inside it or
-    around it, or is centered on the same spot.
-
-    Returns:
-        tuple: the remaining boxes, labels and scores.
-    """
+def nms(boxes, labels, scores):
+    """Keeps the most confident box, drops boxes on the same digit, repeats."""
     order = list(np.argsort(-scores))
     keep = []
     while order:
         best = order.pop(0)
         keep.append(best)
         order = [i for i in order
-                 if iou(boxes[best], boxes[i]) <= max_iou
+                 if iou(boxes[best], boxes[i]) <= NMS_IOU
                  and check_overlap(boxes[best], boxes[i]) < 0.5
                  and check_overlap(boxes[i], boxes[best]) < 0.5
-                 and not same_digit(boxes[best], boxes[i])]
+                 and not _same_digit(boxes[best], boxes[i])]
     return [boxes[i] for i in keep], labels[keep], scores[keep]
 
 
-def in_line(a, b):
-    """True if two boxes could be neighboring digits of one number.
-
-    Similar height, overlapping vertically, and a horizontal gap smaller than a digit height.
-    """
+def _in_line(a, b):
     ha, hb = a["height"], b["height"]
     if min(ha, hb) < 0.6 * max(ha, hb):
         return False
@@ -105,14 +112,9 @@ def in_line(a, b):
 
 
 def best_line(boxes, labels, scores):
-    """Groups digits into rows and returns the indices of the most likely house number.
+    """Hysteresis grouping: confident digits start a row, weaker digits in line with it join.
 
-    Rows grow from confident digits (MIN_SCORE) and may add weaker digits
-    (LINE_SCORE) that sit in line with a digit already in the row. The row with
-    the most digits wins; ties go to the higher average confidence.
-
-    Returns:
-        list: indices of the digits in the chosen row.
+    Returns the indices of the row with the most digits (ties: higher mean confidence).
     """
     unused = set(range(len(boxes)))
     best, best_key = [], (0, 0.0)
@@ -125,7 +127,7 @@ def best_line(boxes, labels, scores):
         while added:
             added = False
             for i in list(unused):
-                if any(in_line(boxes[i], boxes[j]) for j in row):
+                if any(_in_line(boxes[i], boxes[j]) for j in row):
                     row.append(i)
                     unused.discard(i)
                     added = True
@@ -136,13 +138,12 @@ def best_line(boxes, labels, scores):
 
 
 def save_debug(image, proposals, labels, scores, name):
-    """Blue: every proposal. Green: digits that passed. Text: class and confidence."""
+    """Blue: every proposal. Green: candidate digits, with class and confidence."""
     out = image.copy()
     for box, label, score in zip(proposals, labels, scores):
         x0, y0 = box["left"], box["top"]
         x1, y1 = x0 + box["width"], y0 + box["height"]
-        passed = label != BACKGROUND and score >= LINE_SCORE
-        color = (0, 255, 0) if passed else (255, 0, 0)
+        color = (0, 255, 0) if label != BACKGROUND and score >= LINE_SCORE else (255, 0, 0)
         cv2.rectangle(out, (x0, y0), (x1, y1), color, 1)
         if label != BACKGROUND:
             cv2.putText(out, "{} {:.2f}".format(label, score), (x0, max(y0 - 2, 10)),
@@ -152,102 +153,61 @@ def save_debug(image, proposals, labels, scores, name):
 
 
 def read_number(model, image, model_name):
-    """Runs proposals, classification, NMS and line grouping on one (upright) image.
-
-    Args:
-        model (nn.Module): trained classifier.
-        image (numpy.array): color BGR uint8 image.
-        model_name (str): "a" or "b".
-
-    Returns:
-        tuple: four-element tuple containing:
-            boxes (list): digit boxes in reading order.
-            labels (list): digit of each box.
-            scores (list): confidence of each digit.
-            debug (tuple): all proposals with their labels and scores, for save_debug.
-    """
-    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
-    clean = denoise(image, estimate_noise(gray))
-
-    lit = fix_lighting(clean)
-
-    boxes = mser_boxes(proposal_channels(lit, MSER_CHANNELS), min_area=MSER_MIN_AREA, delta=MSER_DELTA)
-    boxes = filter_boxes(boxes, image.shape)
-    boxes = dedupe(boxes)
-    boxes = [w for b in boxes for w in window_boxes(b, image.shape)]
-
+    """Proposals -> CNN -> thresholds -> NMS -> best row, on one upright image."""
+    clean, stages = propose(image)
+    boxes = stages["windows"]
     labels, scores = classify_boxes(model, clean, boxes, model_name)
     debug = (boxes, labels, scores)
 
-    # Candidate digits: not background and at least LINE_SCORE confident
     keep = [i for i in range(len(boxes)) if labels[i] != BACKGROUND and scores[i] >= LINE_SCORE]
-    boxes, labels, scores = [boxes[i] for i in keep], labels[keep], scores[keep]
+    boxes, labels, scores = nms([boxes[i] for i in keep], labels[keep], scores[keep])
 
-    boxes, labels, scores = nms(boxes, labels, scores)
-
-    # Keep the most likely row of digits (the house number), read left to right
-    row = best_line(boxes, labels, scores)
-    row = sorted(row, key=lambda i: boxes[i]["left"] + boxes[i]["width"] / 2.0)
+    row = sorted(best_line(boxes, labels, scores), key=lambda i: _center(boxes[i])[0])
     return [boxes[i] for i in row], [int(labels[i]) for i in row], [float(scores[i]) for i in row], debug
 
 
+def _corners(b, M):
+    pts = np.array([[b["left"], b["top"]], [b["left"] + b["width"], b["top"]],
+                    [b["left"] + b["width"], b["top"] + b["height"]], [b["left"], b["top"] + b["height"]]],
+                   dtype=np.float64)
+    if M is not None:
+        pts = cv2.transform(pts.reshape(-1, 1, 2), cv2.invertAffineTransform(M)).reshape(-1, 2)
+    return pts
+
+
 def detect(model, image, model_name, name):
-    """Reads the house number at several rotations and keeps the best reading.
+    """Reads the number upright; tries the other ANGLES only if a digit is not confident.
 
-    A tilted number becomes nearly level in one of the rotated copies. The
-    reading with the most digits wins; ties go to the higher average confidence.
-
-    Args:
-        model (nn.Module): trained classifier.
-        image (numpy.array): color BGR uint8 image (already resized by limit_size).
-        model_name (str): "a" or "b".
-        name (str): image file name, for the debug image.
-
-    Returns:
-        tuple: three-element tuple containing:
-            text (str): digit sequence found ("" if none).
-            corners (list): four (x, y) corners of each digit box in the original image.
-            labels (list): digit of each box.
+    Readings are compared by confident digits, then total digits. On a tie the
+    earlier angle in ANGLES (the smaller rotation) is kept.
     """
     best = None
     for angle in ANGLES:
         rotated, M = rotate_image(image, angle) if angle else (image, None)
         boxes, labels, scores, debug = read_number(model, rotated, model_name)
-        confident = sum(1 for s in scores if s >= MIN_SCORE)
-        key = (confident, len(labels), -abs(angle), np.mean(scores) if scores else 0.0)
+        confident = sum(s >= MIN_SCORE for s in scores)
+        key = (confident, len(labels))
         if best is None or key > best[0]:
-            best = (key, angle, rotated, M, boxes, labels, debug)
-        # Upright reading is clean: every digit confident, so skip the rotations
+            best = (key, rotated, M, boxes, labels, debug)
         if angle == 0 and labels and confident == len(labels):
             break
 
-    _, angle, rotated, M, boxes, labels, debug = best
+    _, rotated, M, boxes, labels, debug = best
     if SAVE_DEBUG:
         save_debug(rotated, debug[0], debug[1], debug[2], name)
 
-    # Map each box's corners back to the original image
-    corners = []
-    for b in boxes:
-        pts = np.array([[b["left"], b["top"]], [b["left"] + b["width"], b["top"]],
-                        [b["left"] + b["width"], b["top"] + b["height"]], [b["left"], b["top"] + b["height"]]],
-                       dtype=np.float64)
-        if M is not None:
-            pts = cv2.transform(pts.reshape(-1, 1, 2), cv2.invertAffineTransform(M)).reshape(-1, 2)
-        corners.append(pts)
-
     text = "".join(str(l) for l in labels)
-    return text, corners, labels
+    return text, [_corners(b, M) for b in boxes], labels
 
 
 def annotate(image, corners, labels, text):
-    """Draws each digit box (tilted if the number was tilted), its label and the full sequence."""
     out = image.copy()
     thick = max(1, int(round(max(image.shape[:2]) / 400)))
     font = max(0.5, max(image.shape[:2]) / 800.0)
 
     for pts, label in zip(corners, labels):
         cv2.polylines(out, [np.round(pts).astype(np.int32)], True, (0, 255, 0), thick)
-        x, y = pts[np.argmin(pts[:, 1])]  # write the label above the box's top corner
+        x, y = pts[np.argmin(pts[:, 1])]  # label above the top corner
         cv2.putText(out, str(label), (int(x), max(int(y) - 4, 12)), cv2.FONT_HERSHEY_SIMPLEX,
                     font, (0, 0, 255), thick)
 

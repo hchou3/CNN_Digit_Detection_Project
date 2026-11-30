@@ -67,24 +67,12 @@ class DigitDataset(Dataset):
 
 # Helpers
 def seed_worker(worker_id):
-    """Gives each DataLoader worker its own NumPy seed.
-
-    Without this, workers can produce the same random augmentations.
-    Pass as worker_init_fn when num_workers > 0.
-    """
+    """Gives each DataLoader worker its own NumPy seed."""
     np.random.seed(torch.initial_seed() % 2 ** 32)
 
 
 def save_augment_preview(dataset, num_crops, filename):
-    """Saves original crops (top row) and augmented versions (bottom row).
-
-    Args:
-        dataset (DigitDataset): dataset to take crops from.
-        num_crops (int): number of crops to show.
-        filename (str): output image name inside DEBUG_DIR.
-
-    Returns: None
-    """
+    """Saves original crops (top row) and augmented versions (bottom row)."""
     originals = [dataset.X[i] for i in range(num_crops)]
     augmented = [augment(c) for c in originals]    
     grid = np.vstack([np.hstack(originals), np.hstack(augmented)])

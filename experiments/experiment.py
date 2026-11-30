@@ -1,7 +1,5 @@
-"""
-Charts and scores for Model A or Model B, produced on Kaggle.
+"""Training curves, confusion matrix and per-class scores for one trained model
 
-Example usage:
     python -m experiments.experiment --model a --run ModelAFileName
     python -m experiments.experiment --model b --run ModelBFileName
 """

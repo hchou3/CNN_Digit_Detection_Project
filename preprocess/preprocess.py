@@ -46,15 +46,7 @@ def build_digit_crops(image_dir, labels):
     return np.array(X, dtype=np.uint8), np.array(y, dtype=np.int64), names
 
 def iou(box_a, box_b):
-    """IoU of two boxes.
-
-    Args:
-        box_a (dict): box with left, top, width and height values.
-        box_b (dict): box with left, top, width and height values.
-
-    Returns:
-        float: overlap between 0.0 (none) and 1.0 (identical).
-    """
+    """Intersection of Union of two squares"""
     ax0, ay0 = box_a["left"], box_a["top"]
     ax1, ay1 = ax0 + box_a["width"], ay0 + box_a["height"]
     bx0, by0 = box_b["left"], box_b["top"]
@@ -67,36 +59,15 @@ def iou(box_a, box_b):
     return inter / union
 
 def check_overlap(box, digit):
-    """Fraction of a digit box that lies inside another box.
-
-    Args:
-        box (dict): candidate box with left, top, width and height values.
-        digit (dict): digit box with left, top, width and height values.
-
-    Returns:
-        float: 0.0 (digit not inside) to 1.0 (digit fully inside).
-    """
+    """Find fraction of digit square that lies on another """
     inter_w = max(0, min(box["left"] + box["width"], digit["left"] + digit["width"]) - max(box["left"], digit["left"]))
     inter_h = max(0, min(box["top"] + box["height"], digit["top"] + digit["height"]) - max(box["top"], digit["top"]))
     return inter_w * inter_h / (digit["width"] * digit["height"])
 
 def sample_negatives(img, boxes, num_samples=10, threshold=0.3, min_edges=0.03, tries=100):
-    """Sample negative crops centered on edges in the image.
+    """Square crops centered on non-digit edges, with at most threshold of any digit inside.
 
-    Args:
-        img (np.ndarray): image to sample from.
-        boxes (list): list of digit boxes to avoid.
-        num_samples (int, optional): number of negatives to sample. Defaults to 10.
-        threshold (float, optional): maximum fraction of any digit inside the crop,
-                                     and of the crop lying on any digit. Defaults to 0.3.
-        min_edges (float, optional): minimum fraction of edge pixels in the crop.
-                                     Defaults to 0.10.
-        tries (int, optional): maximum number of attempts. Defaults to 100.
-
-    Returns:
-        tuple: two-element tuple containing:
-            crops (list): negative crops, each 32x32x3.
-            kept (list): the boxes the crops were cut from.
+    Returns the crops and the boxes they were cut from.
     """
     h, w = img.shape[:2]
     mean_h = np.mean([box["height"] for box in boxes])
@@ -145,20 +116,7 @@ def sample_negatives(img, boxes, num_samples=10, threshold=0.3, min_edges=0.03, 
     return crops, kept
 
 def build_negative_samples(image_dir, labels, seed=0):
-    """Crops edge-based negatives from every image, one per digit.
-
-    Args:
-        image_dir (str): folder with the full images.
-        labels (dict): image name -> list of digit boxes.
-        seed (int): random seed, so the same crops are made every run.
-
-    Returns:
-        tuple: four-element tuple containing:
-            X (numpy.array): crops, shape (N, 32, 32, 3), uint8.
-            y (numpy.array): labels, all 10, shape (N,).
-            names (list): image name each crop came from.
-            neg_boxes (list): box each crop was cut from.
-    """
+    """Crops edge-based negatives from every image, one per digit."""
     np.random.seed(seed)
     X, names, neg_boxes = [], [], []
     for name, boxes in labels.items():
@@ -172,18 +130,7 @@ def build_negative_samples(image_dir, labels, seed=0):
     return X, y, names, neg_boxes
 
 def save_negative_check(image_dir, labels, names, neg_boxes, image_name):
-    """Draws digit boxes (green) and negative boxes (red) on one image.
-
-    Args:
-        image_dir (str): folder with the full images.
-        labels (dict): image name -> list of digit boxes.
-        names (list): image name for each negative, from build_negative_samples.
-        neg_boxes (list): box for each negative, from build_negative_samples.
-        image_name (str): image to draw, e.g. "9.png".
-
-    Returns: None
-
-    """
+    """Draws digit boxes (green) and negative boxes (red) on one image."""
     vis = cv2.imread(os.path.join(image_dir, image_name))
     for b in labels[image_name]:
         cv2.rectangle(vis, (b["left"], b["top"]),
@@ -197,18 +144,7 @@ def save_negative_check(image_dir, labels, names, neg_boxes, image_name):
     cv2.imwrite(os.path.join(DEBUG_DIR, "neg_check_" + image_name), vis)
 
 def split_by_image(names, val_fraction=0.1, seed=0):
-    """Splits crops into train and validation so each image goes to one side only.
-
-    Args:
-        names (list): image name for each crop.
-        val_fraction (float): share of images used for validation.
-        seed (int): random seed, so the split is the same every run.
-
-    Returns:
-        tuple: two-element tuple containing:
-            train_mask (numpy.array): True for crops in the training set.
-            val_mask (numpy.array): True for crops in the validation set.
-    """
+    """Splits crops into train and validation so each image goes to one side only."""
     images = sorted(set(names), key=lambda n: int(n.split(".")[0]))
     np.random.seed(seed)
     order = np.random.permutation(len(images))

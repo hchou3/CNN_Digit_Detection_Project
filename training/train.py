@@ -23,20 +23,7 @@ def build_model(name):
 
 
 def run_epoch(model, loader, loss_fn, device, optimizer=None):
-    """Runs one pass over a dataset. Trains if an optimizer is given.
-
-    Args:
-        model (nn.Module): the classifier.
-        loader (DataLoader): batches of (crops, labels).
-        loss_fn (nn.Module): loss function.
-        device (torch.device): cpu or cuda.
-        optimizer (torch.optim.Optimizer): None to only evaluate.
-
-    Returns:
-        tuple: two-element tuple containing:
-            loss (float): average loss per crop.
-            acc (float): share of crops classified correctly.
-    """
+    """One pass over a dataset; trains if an optimizer is given. Returns (mean loss, accuracy)."""
     training = optimizer is not None
     model.train(training)
 
@@ -60,9 +47,10 @@ def run_epoch(model, loader, loss_fn, device, optimizer=None):
 
 
 def make_loader(path, train, batch_size, num_workers, size, norm):
-    """Builds a DataLoader for one .npz file.
+    """
+    Build a DataLoader for one .npz file.
 
-    Args:
+    Parameters:
         path (str): .npz file with X and y.
         train (bool): augment and shuffle if True.
         batch_size (int): crops per batch.
@@ -70,8 +58,6 @@ def make_loader(path, train, batch_size, num_workers, size, norm):
         size (int): model input size.
         norm (str): "crop" or "imagenet".
 
-    Returns:
-        DataLoader: the loader.
     """
     dataset = DigitDataset(path, train=train, size=size, norm=norm)
     return DataLoader(dataset, batch_size=batch_size, shuffle=train,
