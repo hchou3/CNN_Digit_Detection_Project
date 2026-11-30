@@ -1,6 +1,7 @@
 """Training crops cut from the pipeline's own MSER proposals, labeled by IoU with digitStruct
 
     python -m preprocess.proposal_crops --workers 4
+    python -m preprocess.proposal_crops --train-dir /kaggle/input/svhn/train --processed-dir /kaggle/input/svhn/processed
 """
 import argparse
 import json
@@ -14,7 +15,7 @@ import numpy as np
 import run
 from tools import limit_size
 from preprocess.preprocess import crop_digit, iou, check_overlap, split_by_image
-from preprocess.directories import TRAIN_DIR, PROCESSED_DIR, DEBUG_DIR, TRAIN_LABELS_PATH
+from preprocess.directories import TRAIN_DIR, PROCESSED_DIR, DEBUG_DIR
 
 # I/O directories
 OUT_DIR = os.path.join("data", "processed_rcnn")
@@ -24,6 +25,7 @@ NEG_IOU = 0.4  # below this with every digit it can be background; 0.4-0.5 is ig
 PER_DIGIT = 1  # new positives and negatives kept per labeled digit
 
 labels = {}
+image_dir = TRAIN_DIR
 
 
 def label_proposals(name):
@@ -34,7 +36,7 @@ def label_proposals(name):
     or around one (digit + shadow, two digits). Proposals away from all digits are skipped,
     since SVHN leaves other digits in the photo unlabeled.
     """
-    original = cv2.imread(os.path.join(TRAIN_DIR, name))
+    original = cv2.imread(os.path.join(image_dir, name))
     image = limit_size(original)
     scale = image.shape[1] / float(original.shape[1])
     digits = [{k: d[k] * scale for k in ["left", "top", "width", "height"]} for d in labels[name]]
@@ -62,10 +64,11 @@ def label_proposals(name):
     return name, crops, [label for _, label in keep]
 
 
-def _init(path):
-    global labels
-    with open(path) as f:
+def _init(labels_path, train_dir):
+    global labels, image_dir
+    with open(labels_path) as f:
         labels = json.load(f)
+    image_dir = train_dir
 
 
 def add_crops(npz_path, crops, y_new, out_path):
@@ -92,9 +95,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--max-images", type=int, default=0, help="0 = all training photos")
+    parser.add_argument("--train-dir", default=TRAIN_DIR)
+    parser.add_argument("--processed-dir", default=PROCESSED_DIR, help="has boxes_train.json and train/val/test.npz")
+    parser.add_argument("--out-dir", default=OUT_DIR)
     args = parser.parse_args()
 
-    _init(TRAIN_LABELS_PATH)
+    labels_path = os.path.join(args.processed_dir, "boxes_train.json")
+    _init(labels_path, args.train_dir)
     names = sorted(labels, key=lambda n: int(n.split(".")[0]))
     _, val_mask = split_by_image(names)  # same image split as train.npz / val.npz
     is_val = dict(zip(names, val_mask))
@@ -102,7 +109,7 @@ if __name__ == "__main__":
         names = names[:args.max_images]
 
     new = {"train": ([], []), "val": ([], [])}
-    with Pool(args.workers, initializer=_init, initargs=(TRAIN_LABELS_PATH,)) as pool:
+    with Pool(args.workers, initializer=_init, initargs=(labels_path, args.train_dir)) as pool:
         for count, (name, crops, y) in enumerate(pool.imap(label_proposals, names, chunksize=32), 1):
             split = "val" if is_val[name] else "train"
             new[split][0].extend(crops)
@@ -114,12 +121,12 @@ if __name__ == "__main__":
         y = np.array(new[split][1])
         print(split, "new positives:", int((y != 10).sum()), "new negatives:", int((y == 10).sum()))
 
-    os.makedirs(OUT_DIR, exist_ok=True)
+    os.makedirs(args.out_dir, exist_ok=True)
     for split in ["train", "val"]:
-        add_crops(os.path.join(PROCESSED_DIR, split + ".npz"), new[split][0], new[split][1],
-                  os.path.join(OUT_DIR, split + ".npz"))
-    shutil.copy(os.path.join(PROCESSED_DIR, "test.npz"), os.path.join(OUT_DIR, "test.npz"))
+        add_crops(os.path.join(args.processed_dir, split + ".npz"), new[split][0], new[split][1],
+                  os.path.join(args.out_dir, split + ".npz"))
+    shutil.copy(os.path.join(args.processed_dir, "test.npz"), os.path.join(args.out_dir, "test.npz"))
     print("test.npz copied unchanged")
 
     save_preview(new["train"][0], new["train"][1], "proposal_crops_preview.png")
-    print("saved", os.path.join(DEBUG_DIR, "proposal_crops_preview.png"), "and", OUT_DIR)
+    print("saved", os.path.join(DEBUG_DIR, "proposal_crops_preview.png"), "and", args.out_dir)
