@@ -29,10 +29,14 @@ def conv_block(in_channels, out_channels):
  
  
 class ModelA(nn.Module):
-    """Small CNN for 32x32 crops, trained from scratch.
- 
-    32x32 -> block 1 (32 filters) -> 16x16 -> block 2 (64) -> 8x8
-          -> block 3 (128) -> 4x4 -> global average pool -> dropout -> 11 classes
+    """Custom CNN for 32x32 crops
+    
+    Input: 
+        32x32 -> block 1 (32 filters) -> 
+        16x16 -> block 2 (64) -> 
+        8x8 -> block 3 (128) -> 
+        4x4 -> 
+        global average pool -> dropout -> 11 classes
  
     Args:
         widths (tuple): filters in each of the three blocks.
@@ -61,28 +65,12 @@ class ModelA(nn.Module):
  
  
 def count_parameters(model):
-    """Number of trainable weights in a model.
- 
-    Args:
-        model (nn.Module): the model.
- 
-    Returns:
-        int: number of trainable parameters.
-    """
+    """Number of trainable weights in a model"""
     return sum(p.numel() for p in model.parameters() if p.requires_grad)
 
 def load_vgg16(pretrained):
-    """Builds torchvision's VGG16, with or without ImageNet weights.
-
-    Without pretrained weights nothing is downloaded, so run.py can build the
-    model and then load our own trained weights from a file.
-
-    Args:
-        pretrained (bool): load ImageNet weights (needs internet the first time).
-
-    Returns:
-        nn.Module: torchvision VGG16.
-    """
+    """Builds torchvision's VGG16 for Model B"""
+    
     if not pretrained:
         return vgg16()
 
@@ -92,11 +80,11 @@ def load_vgg16(pretrained):
 class ModelB(nn.Module):
     """VGG16 convolution layers with a new small head for 64x64 crops.
 
-    64x64 -> VGG16 features (13 conv layers, 5 pools) -> 2x2x512
-          -> global average pool -> 512 -> 256 -> dropout -> 11 classes
+    Input:
+        64x64 -> VGG16 features -> 2x2x512-> global average pool -> 512 -> 256 -> dropout -> 11 classes
 
     Args:
-        pretrained (bool): start from ImageNet weights (True for training).
+        pretrained (bool): start from ImageNet weights.
         hidden (int): units in the hidden layer of the head.
         dropout (float): dropout probability before the last layer.
     """

@@ -17,34 +17,17 @@ def normalize_imagenet(crop):
     return torch.from_numpy(np.ascontiguousarray(rgb.transpose(2, 0, 1)))
 
 def normalize_crop(crop):
-        """Converts a BGR uint8 crop into a normalized float tensor.
-
-        Args:
-            crop (numpy.array): color BGR uint8 crop, shape (h, w, 3).
-
-        Returns:
-            torch.Tensor: float32 tensor, shape (3, h, w), RGB order.
-        """
         rgb = cv2.cvtColor(crop, cv2.COLOR_BGR2RGB).astype(np.float32)
         rgb = (rgb - rgb.mean()) / (rgb.std() + 1e-6)
         return torch.from_numpy(np.ascontiguousarray(rgb.transpose(2, 0, 1)))
 
-def augment(crop, max_angle=30, max_shift=2, max_noise=20):
-        """Applies a random rotation, shift, lighting change, noise and blur.
+def augment(crop, max_angle=30, max_shift=4, max_noise=20):
+        """Applies a random rotation, shift, lighting change, noise and blur."""
 
-        Args:
-            crop (numpy.array): color BGR uint8 crop, shape (h, w, 3).
-            max_angle (float): largest rotation in degrees, either direction.
-            max_shift (float): largest shift in pixels, either direction.
-            max_noise (float): largest Gaussian noise standard deviation.
-
-        Returns:
-            numpy.array: augmented BGR uint8 crop, same shape.
-        """
         h, w = crop.shape[:2]
 
         angle = np.random.uniform(-max_angle, max_angle)
-        scale = np.random.uniform(0.9, 1.1)
+        scale = np.random.uniform(0.8, 1.2)       
         M = cv2.getRotationMatrix2D((w / 2, h / 2), angle, scale)
         M[:, 2] += np.random.uniform(-max_shift, max_shift, 2)
         out = cv2.warpAffine(crop, M, (w, h), borderMode=cv2.BORDER_REPLICATE)
@@ -100,8 +83,7 @@ def save_augment_preview(dataset, num_crops, filename):
         num_crops (int): number of crops to show.
         filename (str): output image name inside DEBUG_DIR.
 
-    Returns:
-        None.
+    Returns: None
     """
     originals = [dataset.X[i] for i in range(num_crops)]
     augmented = [augment(c) for c in originals]    

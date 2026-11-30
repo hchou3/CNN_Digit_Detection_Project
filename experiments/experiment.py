@@ -2,8 +2,8 @@
 Charts and scores for Model A or Model B, produced on Kaggle.
 
 Example usage:
-    python -m experiments.experiment --model a --run a_lr0.01_bs128_ep50
-    python -m experiments.experiment --model b --run b_lr0.01_bs128_ep30
+    python -m experiments.experiment --model a --run ModelAFileName
+    python -m experiments.experiment --model b --run ModelBFileName
 """
 import argparse
 import csv

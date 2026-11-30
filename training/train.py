@@ -129,11 +129,12 @@ def main(args):
     run_name = "{}-{}-Epochs".format(model_name, args.epochs)
     if args.freeze_epochs > 0:
         run_name += "-Freeze-{}".format(args.freeze_epochs)
-        
+
     os.makedirs(os.path.join(args.out_dir, "history"), exist_ok=True)
     os.makedirs(args.weights_dir, exist_ok=True)
     history_path = os.path.join(args.out_dir, "history", run_name + ".csv")
     weights_path = os.path.join(args.weights_dir, run_name + ".pt")
+    
 
     with open(history_path, "w", newline="") as f:
         csv.writer(f).writerow(["epoch", "lr", "train_loss", "train_acc", "val_loss", "val_acc",
@@ -179,7 +180,6 @@ def main(args):
 
     print("best epoch", best_epoch, "val_loss {:.4f}".format(best_val_loss), "saved", weights_path)
 
-    # One summary row per run, for the comparison tables
     runs_path = os.path.join(args.out_dir, "runs.csv")
     new_file = not os.path.exists(runs_path)
     with open(runs_path, "a", newline="") as f:

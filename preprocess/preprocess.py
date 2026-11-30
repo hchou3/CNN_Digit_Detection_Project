@@ -3,7 +3,7 @@ import os
 import numpy as np
 import json
 
-from preprocess import TRAIN_DIR, TEST_DIR, PROCESSED_DIR, DEBUG_DIR, TRAIN_LABELS_PATH, TEST_LABELS_PATH
+from preprocess.directories import TRAIN_DIR, TEST_DIR, PROCESSED_DIR, DEBUG_DIR, TRAIN_LABELS_PATH, TEST_LABELS_PATH
 
 
 def crop_digit(image, box, size=(32, 32), margin=0.15):
@@ -181,8 +181,8 @@ def save_negative_check(image_dir, labels, names, neg_boxes, image_name):
         neg_boxes (list): box for each negative, from build_negative_samples.
         image_name (str): image to draw, e.g. "9.png".
 
-    Returns:
-        None.
+    Returns: None
+
     """
     vis = cv2.imread(os.path.join(image_dir, image_name))
     for b in labels[image_name]:
