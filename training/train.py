@@ -115,6 +115,8 @@ def main(args):
     run_name = "{}-{}-Epochs".format(model_name, args.epochs)
     if args.freeze_epochs > 0:
         run_name += "-Freeze-{}".format(args.freeze_epochs)
+    if args.tag:
+        run_name += "-" + args.tag
 
     os.makedirs(os.path.join(args.out_dir, "history"), exist_ok=True)
     os.makedirs(args.weights_dir, exist_ok=True)
@@ -189,4 +191,5 @@ if __name__ == "__main__":
     parser.add_argument("--data-dir", default=os.path.join("data", "processed"))
     parser.add_argument("--out-dir", default=os.path.join("experiments", "results"))
     parser.add_argument("--weights-dir", default="weights")
+    parser.add_argument("--tag", default="", help="added to the run name, e.g. RCNN")
     main(parser.parse_args())
