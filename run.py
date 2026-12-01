@@ -27,6 +27,7 @@ BACKGROUND = 10
 MIN_SCORE = 0.95   # confidence needed to start a number
 LINE_SCORE = 0.8   # confidence needed to join a number next to a confident digit
 NMS_IOU = 0.3
+SAME_DIGIT = "height"  # NMS duplicate rule: "height" (centers < 0.45 h) or "width" (centers < half the mean width)
 ANGLES = [0, -30, 30, -60, 60]  # upright first, then larger rotations
 
 MSER_DELTA = 2
@@ -82,6 +83,9 @@ def _center(b):
 def _same_digit(a, b):
     (ax, ay), (bx, by) = _center(a), _center(b)
     h = min(a["height"], b["height"])
+    if SAME_DIGIT == "width":
+        # boxes on one digit overlap horizontally by more than half; neighboring digits don't
+        return abs(ax - bx) < 0.25 * (a["width"] + b["width"]) and abs(ay - by) < 0.5 * h
     return abs(ax - bx) < 0.45 * h and abs(ay - by) < 0.5 * h
 
 

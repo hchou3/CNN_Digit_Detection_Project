@@ -14,44 +14,64 @@ import numpy as np
 
 import run
 from tools import limit_size
-from preprocess.preprocess import crop_digit, iou, check_overlap, split_by_image
+from preprocess.preprocess import crop_digit, iou, split_by_image
 from preprocess.directories import TRAIN_DIR, PROCESSED_DIR, DEBUG_DIR
 
 # I/O directories
 OUT_DIR = os.path.join("data", "processed_rcnn")
 
-POS_IOU = 0.5  # proposal is that digit (R-CNN / Fast R-CNN)
-NEG_IOU = 0.4  # below this with every digit it can be background; 0.4-0.5 is ignored
-PER_DIGIT = 1  # new positives and negatives kept per labeled digit
+POS_IOU = 0.5     # proposal is that digit (R-CNN / Fast R-CNN)
+NEG_IOU = 0.4     # below this with every digit it can be background; 0.4-0.5 is ignored
+PIECE_SIZE = (0.3, 0.6)  # a background piece is this share of the digit size (smaller: blank, larger: whole digit)
+CENTER = 0.25     # a positive's center is within this share of the digit width from its center
+PER_DIGIT = 1     # new positives and negatives kept per labeled digit
 
 labels = {}
 image_dir = TRAIN_DIR
 
 
+def _square(b):
+    """The square crop_digit actually cuts for a box (longer side + 15% margin)."""
+    side = max(b["width"], b["height"]) * 1.15
+    cx, cy = b["left"] + b["width"] / 2.0, b["top"] + b["height"] / 2.0
+    return {"left": cx - side / 2, "top": cy - side / 2, "width": side, "height": side}
+
+
+def _inside(x, y, b):
+    return b["left"] <= x <= b["left"] + b["width"] and b["top"] <= y <= b["top"] + b["height"]
+
+
 def label_proposals(name):
     """Pipeline proposals of one training photo, cut like run.py cuts them and labeled.
 
-    Positive: IoU >= POS_IOU with a digit, labeled as that digit.
-    Negative: IoU < NEG_IOU with every digit, but on a digit (half a digit, a loop, a stroke)
-    or around one (digit + shadow, two digits). Proposals away from all digits are skipped,
-    since SVHN leaves other digits in the photo unlabeled.
+    Positive: IoU >= POS_IOU with a digit box and centered on that digit, labeled as it.
+    Negative: compared as the squares crop_digit cuts (what the CNN sees), IoU < NEG_IOU
+    with every digit and a piece of one (centered on a digit, 30-60% of its size): half a
+    digit, a loop, a stroke. Everything else is skipped, since SVHN leaves other digits
+    in the photo unlabeled.
     """
     original = cv2.imread(os.path.join(image_dir, name))
     image = limit_size(original)
     scale = image.shape[1] / float(original.shape[1])
     digits = [{k: d[k] * scale for k in ["left", "top", "width", "height"]} for d in labels[name]]
+    squares = [_square(d) for d in digits]
     clean, stages = run.propose(image)
 
     pos, neg = [], []
     for box in stages["windows"]:
         scores = [iou(box, d) for d in digits]
         best = int(np.argmax(scores))
-        if scores[best] >= POS_IOU:
+        d = digits[best]
+        off = abs(box["left"] + box["width"] / 2.0 - d["left"] - d["width"] / 2.0)
+        if scores[best] >= POS_IOU and off < CENTER * d["width"]:
             pos.append((box, int(labels[name][best]["label"])))
-        elif scores[best] < NEG_IOU:
-            on_digit = max(check_overlap(d, box) for d in digits) >= 0.5
-            around_digit = max(check_overlap(box, d) for d in digits) >= 0.5
-            if on_digit or around_digit:
+            continue
+
+        sq = _square(box)
+        if max(iou(sq, dsq) for dsq in squares) < NEG_IOU:
+            cx, cy = sq["left"] + sq["width"] / 2, sq["top"] + sq["height"] / 2
+            if any(_inside(cx, cy, d) and PIECE_SIZE[0] <= sq["width"] / dsq["width"] < PIECE_SIZE[1]
+                   for d, dsq in zip(digits, squares)):
                 neg.append((box, 10))
 
     rng = np.random.RandomState(int(name.split(".")[0]))  # same picks every run
@@ -80,15 +100,22 @@ def add_crops(npz_path, crops, y_new, out_path):
 
 
 def save_preview(crops, y, filename, n=20):
-    """Positive crops (top row) and negative crops (bottom row)."""
+    """Positive crops (top row) and negative crops (bottom row), with label and center mark."""
     rows = []
     for want_bg in (False, True):
-        row = [c for c, label in zip(crops, y) if (label == 10) == want_bg][:n]
-        row += [np.zeros((32, 32, 3), np.uint8)] * (n - len(row))
-        rows.append(np.hstack(row))
-    preview = cv2.resize(np.vstack(rows), None, fx=4, fy=4, interpolation=cv2.INTER_NEAREST)
+        row = [(c, label) for c, label in zip(crops, y) if (label == 10) == want_bg][:n]
+        row += [(np.zeros((32, 32, 3), np.uint8), -1)] * (n - len(row))
+        tiles = []
+        for crop, label in row:
+            tile = cv2.resize(crop, None, fx=4, fy=4, interpolation=cv2.INTER_NEAREST)
+            if label >= 0:
+                cv2.drawMarker(tile, (64, 64), (0, 0, 255), cv2.MARKER_CROSS, 10, 1)
+                cv2.putText(tile, "bg" if label == 10 else str(label), (4, 20),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 0), 2)
+            tiles.append(tile)
+        rows.append(np.hstack(tiles))
     os.makedirs(DEBUG_DIR, exist_ok=True)
-    cv2.imwrite(os.path.join(DEBUG_DIR, filename), preview)
+    cv2.imwrite(os.path.join(DEBUG_DIR, filename), np.vstack(rows))
 
 
 if __name__ == "__main__":
