@@ -28,14 +28,14 @@ def augment(crop, max_angle=30, max_shift=4, max_noise=20):
 
         angle = np.random.uniform(-max_angle, max_angle)
         scale = np.random.uniform(0.9, 1.1)       
-        M = cv2.getRotationMatrix2D((w / 2, h / 2), angle, scale)
+        M = cv2.getRotationMatrix2D((w/2, h/2), angle, scale)
         M[:, 2] += np.random.uniform(-max_shift, max_shift, 2)
         out = cv2.warpAffine(crop, M, (w, h), borderMode=cv2.BORDER_REPLICATE)
 
         out = out.astype(np.float32)
         out = out * np.random.uniform(0.6, 1.4) + np.random.uniform(-30, 30)
         out = np.clip(out, 0, 255)
-        out = 255.0 * (out / 255.0) ** np.random.uniform(0.7, 1.5)
+        out = 255.0 * (out / 255.0)** np.random.uniform(0.7, 1.5)
 
         if np.random.rand() < 0.5:
             out = out + np.random.normal(0, np.random.uniform(0, max_noise), out.shape)
@@ -68,7 +68,7 @@ class DigitDataset(Dataset):
 # Helpers
 def seed_worker(worker_id):
     """Gives each DataLoader worker its own NumPy seed."""
-    np.random.seed(torch.initial_seed() % 2 ** 32)
+    np.random.seed(torch.initial_seed() % 2**32)
 
 
 def save_augment_preview(dataset, num_crops, filename):

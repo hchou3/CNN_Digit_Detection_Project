@@ -64,16 +64,7 @@ def make_loader(path, train, batch_size, num_workers, size, norm):
                       num_workers=num_workers, worker_init_fn=seed_worker)
 
 def make_optimizer(model, lr, feature_lr_factor):
-    """SGD over the trainable weights. Pretrained feature layers get a lower rate.
-
-    Args:
-        model (nn.Module): the classifier.
-        lr (float): learning rate for the head (and all of Model A).
-        feature_lr_factor (float): multiplier for trainable layers in model.features.
-
-    Returns:
-        torch.optim.SGD: the optimizer.
-    """
+    """Initialize the optimizer"""
     head, features = [], []
     for name, p in model.named_parameters():
         if not p.requires_grad:
@@ -89,52 +80,63 @@ def make_optimizer(model, lr, feature_lr_factor):
     return torch.optim.SGD(groups, lr=lr, momentum=0.9, weight_decay=5e-4)
 
 def main(args):
-    torch.manual_seed(args.seed)
-    np.random.seed(args.seed)
+    model_key, epochs, freeze_epochs, tag = args.model, args.epochs, args.freeze_epochs, args.tag
+    batch_size, lr, patience, workers, seed = args.batch_size, args.lr, args.patience, args.workers, args.seed
+    data_dir, out_dir, weights_dir = args.data_dir, args.out_dir, args.weights_dir
+
+    # Set seed
+    torch.manual_seed(seed)
+    np.random.seed(seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print("device:", device)
 
-    size, norm, feature_lr_factor = MODEL_SETTINGS[args.model]
-    train_loader = make_loader(os.path.join(args.data_dir, "train.npz"), True, args.batch_size, args.workers, size, norm)
-    val_loader = make_loader(os.path.join(args.data_dir, "val.npz"), False, args.batch_size, args.workers, size, norm)
-    test_loader = make_loader(os.path.join(args.data_dir, "test.npz"), False, args.batch_size, args.workers, size, norm)
+    # Split
+    size, norm, feature_lr_factor = MODEL_SETTINGS[model_key]
+    train_loader = make_loader(os.path.join(data_dir, "train.npz"), True, batch_size, workers, size, norm)
+    val_loader = make_loader(os.path.join(data_dir, "val.npz"), False, batch_size, workers, size, norm)
+    test_loader = make_loader(os.path.join(data_dir, "test.npz"), False, batch_size, workers, size, norm)
 
-    model = build_model(args.model).to(device)
+    #Initalize model
+    model = build_model(model_key).to(device)
     print("parameters:", count_parameters(model))
 
-    # Model B stage 1: freeze the pretrained convolutions, train only the new head
-    if args.freeze_epochs > 0:
+    # For model B stage 1: freeze the pretrained convolutions, train only the new head
+    if freeze_epochs > 0:
         model.freeze_features()
         print("stage 1: head only, trainable parameters:", count_parameters(model))
 
+    # Initialize the optimizer
     loss_fn = nn.CrossEntropyLoss()
-    optimizer = make_optimizer(model, args.lr, feature_lr_factor)
+    optimizer = make_optimizer(model, lr, feature_lr_factor)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, factor=0.1, patience=3)
 
-    model_name = "CustomCNN" if args.model == "a" else "VGG16"
-    run_name = "{}-{}-Epochs".format(model_name, args.epochs)
-    if args.freeze_epochs > 0:
-        run_name += "-Freeze-{}".format(args.freeze_epochs)
-    if args.tag:
-        run_name += "-" + args.tag
 
-    os.makedirs(os.path.join(args.out_dir, "history"), exist_ok=True)
-    os.makedirs(args.weights_dir, exist_ok=True)
-    history_path = os.path.join(args.out_dir, "history", run_name + ".csv")
-    weights_path = os.path.join(args.weights_dir, run_name + ".pt")
+    model_name = "CustomCNN" if model_key == "a" else "VGG16"
+    run_name = "{}-{}-Epochs".format(model_name, epochs)
+    if freeze_epochs > 0:
+        run_name += "-Freeze-{}".format(freeze_epochs)
+    if tag:
+        run_name += "-" + tag
+
+    # Check if output paths exist
+    os.makedirs(os.path.join(out_dir, "history"), exist_ok=True)
+    os.makedirs(weights_dir, exist_ok=True)
+    history_path = os.path.join(out_dir, "history", run_name + ".csv")
+    weights_path = os.path.join(weights_dir, run_name + ".pt")
     
 
     with open(history_path, "w", newline="") as f:
         csv.writer(f).writerow(["epoch", "lr", "train_loss", "train_acc", "val_loss", "val_acc",
                                 "test_loss", "test_acc", "seconds"])
 
+    # Training
     best_val_loss, best_epoch, bad_epochs = float("inf"), 0, 0
-    for epoch in range(1, args.epochs + 1):
+    for epoch in range(1, epochs + 1):
 
         # Model B stage 2: also train the last convolution block, at a lower rate
-        if args.freeze_epochs > 0 and epoch == args.freeze_epochs + 1:
+        if freeze_epochs > 0 and epoch == freeze_epochs + 1:
             model.unfreeze_last_block()
-            optimizer = make_optimizer(model, args.lr, feature_lr_factor)
+            optimizer = make_optimizer(model, lr, feature_lr_factor)
             scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, factor=0.1, patience=3)
             bad_epochs = 0
             print("stage 2: last block unfrozen, trainable parameters:", count_parameters(model))
@@ -147,9 +149,9 @@ def main(args):
         test_loss, test_acc = run_epoch(model, test_loader, loss_fn, device)
         seconds = time.time() - start
 
-        print("epoch {}  lr {:.4g}  train_loss {:.4f}  train_acc {:.4f}  val_loss {:.4f}  "
-              "val_acc {:.4f}  test_loss {:.4f}  test_acc {:.4f}  {:.0f}s".format(
+        print("epoch {}  lr {:.4g}  train_loss {:.4f}  train_acc {:.4f}  val_loss {:.4f}  val_acc {:.4f}  test_loss {:.4f}  test_acc {:.4f}  {:.0f}s".format(
                   epoch, lr, train_loss, train_acc, val_loss, val_acc, test_loss, test_acc, seconds))
+        
         with open(history_path, "a", newline="") as f:
             csv.writer(f).writerow([epoch, lr, train_loss, train_acc, val_loss, val_acc,
                                     test_loss, test_acc, round(seconds, 1)])
@@ -162,34 +164,34 @@ def main(args):
             torch.save(model.state_dict(), weights_path, _use_new_zipfile_serialization=False)
         else:
             bad_epochs += 1
-            if bad_epochs >= args.patience:
-                print("stopping: no val_loss improvement for", args.patience, "epochs")
+            if bad_epochs >= patience:
+                print("stopping: no val_loss improvement for", patience, "epochs")
                 break
 
     print("best epoch", best_epoch, "val_loss {:.4f}".format(best_val_loss), "saved", weights_path)
 
-    runs_path = os.path.join(args.out_dir, "runs.csv")
+    runs_path = os.path.join(out_dir, "runs.csv")
     new_file = not os.path.exists(runs_path)
     with open(runs_path, "a", newline="") as f:
         writer = csv.writer(f)
         if new_file:
             writer.writerow(["run", "model", "lr", "batch_size", "best_epoch", "best_val_loss", "parameters"])
-        writer.writerow([run_name, args.model, args.lr, args.batch_size, best_epoch,
+        writer.writerow([run_name, model_key, lr, batch_size, best_epoch,
                          round(best_val_loss, 4), sum(p.numel() for p in model.parameters())])
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--model", default="a", choices=list(MODEL_SETTINGS))
-    parser.add_argument("--epochs", type=int, default=50)
-    parser.add_argument("--freeze-epochs", type=int, default=0)
-    parser.add_argument("--batch-size", type=int, default=128)
-    parser.add_argument("--lr", type=float, default=0.01)
-    parser.add_argument("--patience", type=int, default=6)
-    parser.add_argument("--workers", type=int, default=0)
-    parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--data-dir", default=os.path.join("data", "processed"))
-    parser.add_argument("--out-dir", default=os.path.join("experiments", "results"))
-    parser.add_argument("--weights-dir", default="weights")
-    parser.add_argument("--tag", default="", help="added to the run name, e.g. RCNN")
+    parser.add_argument("--model", default="a", choices=list(MODEL_SETTINGS)) # Select model
+    parser.add_argument("--epochs", type=int, default=50) # State epochs
+    parser.add_argument("--freeze-epochs", type=int, default=0) # Freeze starting epochs for model B
+    parser.add_argument("--batch-size", type=int, default=128) # Batch size
+    parser.add_argument("--lr", type=float, default=0.01) # Learning rate
+    parser.add_argument("--patience", type=int, default=6) #
+    parser.add_argument("--workers", type=int, default=0) # Number of workers per job
+    parser.add_argument("--seed", type=int, default=0) #
+    parser.add_argument("--data-dir", default=os.path.join("data", "processed")) # Directory containing train test val data
+    parser.add_argument("--out-dir", default=os.path.join("experiments", "results")) # Output for experiment results, metrics, etc. for analysis
+    parser.add_argument("--weights-dir", default="weights") # Weights directory
+    parser.add_argument("--tag", default="", help="added to the run name, e.g. RCNN") # Helper to discern runs
     main(parser.parse_args())

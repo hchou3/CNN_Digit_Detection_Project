@@ -1,6 +1,8 @@
 """Training crops cut from the pipeline's own MSER proposals, labeled by IoU with digitStruct
 
     python -m preprocess.proposal_crops --workers 4
+
+    Example for Kaggle run:
     python -m preprocess.proposal_crops --train-dir /kaggle/input/svhn/train --processed-dir /kaggle/input/svhn/processed
 """
 import argparse
@@ -22,6 +24,7 @@ OUT_DIR = os.path.join("data", "processed_rcnn")
 
 POS_IOU = 0.5     # proposal is that digit (R-CNN / Fast R-CNN)
 NEG_IOU = 0.4     # below this with every digit it can be background; 0.4-0.5 is ignored
+
 PIECE_SIZE = (0.3, 0.6)  # a background piece is this share of the digit size (smaller: blank, larger: whole digit)
 CENTER = 0.25     # a positive's center is within this share of the digit width from its center
 PER_DIGIT = 1     # new positives and negatives kept per labeled digit
@@ -45,10 +48,12 @@ def label_proposals(name):
     """Pipeline proposals of one training photo, cut like run.py cuts them and labeled.
 
     Positive: IoU >= POS_IOU with a digit box and centered on that digit, labeled as it.
-    Negative: compared as the squares crop_digit cuts (what the CNN sees), IoU < NEG_IOU
+
+    Negative: compared as the squares of crop_digit cuts (what the CNN sees), IoU < NEG_IOU
     with every digit and a piece of one (centered on a digit, 30-60% of its size): half a
     digit, a loop, a stroke. Everything else is skipped, since SVHN leaves other digits
     in the photo unlabeled.
+
     """
     original = cv2.imread(os.path.join(image_dir, name))
     image = limit_size(original)
@@ -117,7 +122,45 @@ def save_preview(crops, y, filename, n=20):
     os.makedirs(DEBUG_DIR, exist_ok=True)
     cv2.imwrite(os.path.join(DEBUG_DIR, filename), np.vstack(rows))
 
-
+def main(args):
+    workers, max_images = args.workers, args.max_images
+    train_dir, processed_dir, out_dir = args.train_dir, args.processed_dir, args.out_dir
+ 
+    labels_path = os.path.join(processed_dir, "boxes_train.json")
+    _init(labels_path, train_dir)
+    names = sorted(labels, key=lambda n: int(n.split(".")[0]))
+    _, val_mask = split_by_image(names)  # same image split as train.npz / val.npz
+    is_val = dict(zip(names, val_mask))
+    if max_images:
+        names = names[:max_images]
+ 
+    new = {"train": ([], []), "val": ([], [])}
+    with Pool(workers, initializer=_init, initargs=(labels_path, train_dir)) as pool:
+        for count, (name, crops, y) in enumerate(pool.imap(label_proposals, names, chunksize=32), 1):
+            split = "val" if is_val[name] else "train"
+            new[split][0].extend(crops)
+            new[split][1].extend(y)
+ 
+            if count % 2000 == 0:
+                print("processed", count, "of", len(names), "photos")
+ 
+    for split in ["train", "val"]:
+        y = np.array(new[split][1])
+        print(split, "new positives:", int((y != 10).sum()), "new negatives:", int((y == 10).sum()))
+ 
+    os.makedirs(out_dir, exist_ok=True)
+    for split in ["train", "val"]:
+        add_crops(os.path.join(processed_dir, split + ".npz"), new[split][0], new[split][1],
+                  os.path.join(out_dir, split + ".npz"))
+ 
+    # dont change test
+    shutil.copy(os.path.join(processed_dir, "test.npz"), os.path.join(out_dir, "test.npz"))
+    print("test.npz copied unchanged")
+ 
+    save_preview(new["train"][0], new["train"][1], "proposal_crops_preview.png")
+    print("saved", os.path.join(DEBUG_DIR, "proposal_crops_preview.png"), "and", out_dir)
+ 
+ 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--workers", type=int, default=4)
@@ -125,35 +168,4 @@ if __name__ == "__main__":
     parser.add_argument("--train-dir", default=TRAIN_DIR)
     parser.add_argument("--processed-dir", default=PROCESSED_DIR, help="has boxes_train.json and train/val/test.npz")
     parser.add_argument("--out-dir", default=OUT_DIR)
-    args = parser.parse_args()
-
-    labels_path = os.path.join(args.processed_dir, "boxes_train.json")
-    _init(labels_path, args.train_dir)
-    names = sorted(labels, key=lambda n: int(n.split(".")[0]))
-    _, val_mask = split_by_image(names)  # same image split as train.npz / val.npz
-    is_val = dict(zip(names, val_mask))
-    if args.max_images:
-        names = names[:args.max_images]
-
-    new = {"train": ([], []), "val": ([], [])}
-    with Pool(args.workers, initializer=_init, initargs=(labels_path, args.train_dir)) as pool:
-        for count, (name, crops, y) in enumerate(pool.imap(label_proposals, names, chunksize=32), 1):
-            split = "val" if is_val[name] else "train"
-            new[split][0].extend(crops)
-            new[split][1].extend(y)
-            if count % 2000 == 0:
-                print("processed", count, "of", len(names), "photos")
-
-    for split in ["train", "val"]:
-        y = np.array(new[split][1])
-        print(split, "new positives:", int((y != 10).sum()), "new negatives:", int((y == 10).sum()))
-
-    os.makedirs(args.out_dir, exist_ok=True)
-    for split in ["train", "val"]:
-        add_crops(os.path.join(args.processed_dir, split + ".npz"), new[split][0], new[split][1],
-                  os.path.join(args.out_dir, split + ".npz"))
-    shutil.copy(os.path.join(args.processed_dir, "test.npz"), os.path.join(args.out_dir, "test.npz"))
-    print("test.npz copied unchanged")
-
-    save_preview(new["train"][0], new["train"][1], "proposal_crops_preview.png")
-    print("saved", os.path.join(DEBUG_DIR, "proposal_crops_preview.png"), "and", args.out_dir)
+    main(parser.parse_args())

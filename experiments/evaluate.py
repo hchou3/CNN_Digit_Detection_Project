@@ -44,7 +44,7 @@ def _match(box, digits, min_iou=0.5, center=0.25):
 
 def _group(boxes, labels, scores):
     """run.py's steps after the CNN: thresholds, NMS, best row, left to right."""
-    keep = [i for i in range(len(boxes)) if labels[i] != run.BACKGROUND and scores[i] >= run.LINE_SCORE]
+    keep = [i for i in range(len(boxes)) if labels[i] != 10 and scores[i] >= run.LINE_SCORE]
     if not keep:
         return ""
     boxes, labels, scores = run.nms([boxes[i] for i in keep], labels[keep], scores[keep])
@@ -64,7 +64,7 @@ def diagnose(model, model_name, clean, stages, digits, truth, predicted):
 
     proposals = stages["windows"]
     matched = [_match(b, digits) for b in proposals]
-    labels_b = np.array([run.BACKGROUND if m is None else digits[m]["label"] for m in matched])
+    labels_b = np.array([10 if m is None else digits[m]["label"] for m in matched])
     oracle_b = _group(proposals, labels_b, np.ones(len(proposals)))
 
     labels, scores = run.classify_boxes(model, clean, proposals, model_name)
@@ -112,7 +112,7 @@ if __name__ == "__main__":
     parser.add_argument("--channels", default=run.MSER_CHANNELS, choices=["gray", "hsv", "bgr"])
     parser.add_argument("--min-score", type=float, default=run.MIN_SCORE)
     parser.add_argument("--line-score", type=float, default=run.LINE_SCORE)
-    parser.add_argument("--same-digit", default=run.SAME_DIGIT, choices=["height", "width"])
+    parser.add_argument("--same-digit", default=run.SAME_DIGIT, choices=["height", "width", "label"])
     parser.add_argument("--weights", default=None, help="weights file to use instead of run.py's")
     args = parser.parse_args()
 

@@ -12,8 +12,8 @@ def crop_digit(image, box, size=(32, 32), margin=0.15):
     cy = box["top"] + box["height"] // 2
 
     padded = cv2.copyMakeBorder(image, side, side, side, side, cv2.BORDER_REPLICATE)
-    x0 = cx - side // 2 + side
-    y0 = cy - side // 2 + side
+    x0 = cx - (side // 2) + side
+    y0 = cy - (side // 2) + side
     crop = padded[y0:y0 + side, x0:x0 + side]
 
     interp = cv2.INTER_AREA if side > size[0] else cv2.INTER_LINEAR
@@ -49,20 +49,21 @@ def iou(box_a, box_b):
     """Intersection of Union of two squares"""
     ax0, ay0 = box_a["left"], box_a["top"]
     ax1, ay1 = ax0 + box_a["width"], ay0 + box_a["height"]
+    
     bx0, by0 = box_b["left"], box_b["top"]
     bx1, by1 = bx0 + box_b["width"], by0 + box_b["height"]
 
-    inter_w = max(0, min(ax1, bx1) - max(ax0, bx0))
-    inter_h = max(0, min(ay1, by1) - max(ay0, by0))
+    inter_w = max(0, min(ax1, bx1)-max(ax0, bx0))
+    inter_h = max(0, min(ay1, by1)-max(ay0, by0))
     inter = inter_w * inter_h
-    union = box_a["width"] * box_a["height"] + box_b["width"] * box_b["height"] - inter
+    union = box_a["width"]*box_a["height"] + box_b["width"]*box_b["height"] - inter
     return inter / union
 
 def check_overlap(box, digit):
     """Find fraction of digit square that lies on another """
-    inter_w = max(0, min(box["left"] + box["width"], digit["left"] + digit["width"]) - max(box["left"], digit["left"]))
-    inter_h = max(0, min(box["top"] + box["height"], digit["top"] + digit["height"]) - max(box["top"], digit["top"]))
-    return inter_w * inter_h / (digit["width"] * digit["height"])
+    inter_w = max(0, min(box["left"]+box["width"], digit["left"]+digit["width"]) - max(box["left"], digit["left"]))
+    inter_h = max(0, min(box["top"]+box["height"], digit["top"]+digit["height"]) - max(box["top"], digit["top"]))
+    return (inter_w * inter_h) / (digit["width"] * digit["height"])
 
 def sample_negatives(img, boxes, num_samples=10, threshold=0.3, min_edges=0.03, tries=100):
     """Square crops centered on non-digit edges, with at most threshold of any digit inside.
@@ -75,7 +76,7 @@ def sample_negatives(img, boxes, num_samples=10, threshold=0.3, min_edges=0.03, 
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     edges = cv2.Canny(gray, 50, 150)
     for b in boxes:
-        edges[max(b["top"], 0):b["top"] + b["height"], max(b["left"], 0):b["left"] + b["width"]] = 0
+        edges[max(b["top"], 0):b["top"]+b["height"], max(b["left"], 0):b["left"]+b["width"]] = 0
         
     ys, xs = np.nonzero(edges)
     if len(xs) == 0:
@@ -86,15 +87,15 @@ def sample_negatives(img, boxes, num_samples=10, threshold=0.3, min_edges=0.03, 
         if len(crops) == num_samples:
             break
 
-        # Square size near the digit size, never tiny compared to the digits
+        # Square size near the digit size
         side = int(round(np.random.normal(mean_h, mean_h / 2)))
         side = max(side, int(0.5 * mean_h), 8)
         side = min(side, h, w)
 
-        # Center the square on a random edge pixel, kept inside the image
+        # Center the square on a random edge pixel
         i = np.random.randint(len(xs))
-        left = int(np.clip(xs[i] - side // 2, 0, w - side))
-        top = int(np.clip(ys[i] - side // 2, 0, h - side))
+        left = int(np.clip(xs[i] - (side // 2), 0, w - side))
+        top = int(np.clip(ys[i] - (side // 2), 0, h - side))
         box = {"left": left, "top": top, "width": side, "height": side}
 
         density = np.mean(edges[top:top + side, left:left + side] > 0)

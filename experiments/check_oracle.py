@@ -52,7 +52,7 @@ if __name__ == "__main__":
         pred, scores = run.classify_boxes(model, clean, boxes, run.MODEL)
         notes = []
         for i, (t, p, s) in enumerate(zip(truth, pred, scores)):
-            if p == run.BACKGROUND:
+            if p == 10:
                 note = "background"
             elif p != t:
                 note = "misread"
@@ -64,7 +64,11 @@ if __name__ == "__main__":
 
         for n in notes:
             counts[n.split(" ", 2)[2]] += 1
-        print(r["image"], r["truth"], "A:", r["oracle_boxes"] or "-", "|", " ; ".join(notes))
+        reading = r["oracle_boxes"]
+        if reading == "":
+            reading = "-" 
+        details = " ; ".join(notes)  
+        print(r["image"], r["truth"], "A:", reading, "|", details)
 
     print()
     print("digit outcomes in failed oracle-A photos ('row' = kept by NMS):")

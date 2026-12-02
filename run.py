@@ -23,17 +23,17 @@ MODEL = "a"  # "a" = CustomCNN, "b" = VGG16
 WEIGHTS = {"a": os.path.join("weights", "CustomCNN-50-Epochs.pt"),
            "b": os.path.join("weights", "VGG16-40-Epochs.pt")}
 
-BACKGROUND = 10
 MIN_SCORE = 0.95   # confidence needed to start a number
 LINE_SCORE = 0.8   # confidence needed to join a number next to a confident digit
 NMS_IOU = 0.3
-SAME_DIGIT = "height"  # NMS duplicate rule: "height" (centers < 0.45 h) or "width" (centers < half the mean width)
+SAME_DIGIT = "height"  # NMS duplicate rule: "height" (centers < 0.45 h), "width" (centers < half the mean width)
+                       # or "label" (height rule for boxes with the same label, width rule otherwise)
 ANGLES = [0, -30, 30, -60, 60]  # upright first, then larger rotations
 
 MSER_DELTA = 2
 MSER_MIN_AREA = 30
 MSER_CHANNELS = "bgr"  # "gray", "hsv" or "bgr"
-SAVE_DEBUG = False
+SAVE_DEBUG = False # Debug output
 
 
 def load_model(name):
@@ -65,7 +65,7 @@ def classify_boxes(model, image, boxes, name):
     for box in boxes:
         crop = crop_digit(image, box)
         if name == "b":
-            crop = cv2.resize(crop, (64, 64), interpolation=cv2.INTER_LINEAR)
+            crop = cv2.resize(crop, (64, 64))
             crops.append(normalize_imagenet(crop))
         else:
             crops.append(normalize_crop(crop))
@@ -77,16 +77,18 @@ def classify_boxes(model, image, boxes, name):
 
 
 def _center(b):
-    return b["left"] + b["width"] / 2.0, b["top"] + b["height"] / 2.0
+    return b["left"] + (b["width"] / 2.0), b["top"] + (b["height"] / 2.0)
 
 
-def _same_digit(a, b):
+def _same_digit(a, b, same_label=False):
     (ax, ay), (bx, by) = _center(a), _center(b)
     h = min(a["height"], b["height"])
-    if SAME_DIGIT == "width":
-        # boxes on one digit overlap horizontally by more than half; neighboring digits don't
-        return abs(ax - bx) < 0.25 * (a["width"] + b["width"]) and abs(ay - by) < 0.5 * h
-    return abs(ax - bx) < 0.45 * h and abs(ay - by) < 0.5 * h
+    if abs(ay - by) >= 0.5 * h:
+        return False
+    if SAME_DIGIT == "height" or (SAME_DIGIT == "label" and same_label):
+        return abs(ax - bx) < 0.45 * h
+    # boxes on one digit overlap horizontally by more than half; neighboring digits don't
+    return abs(ax - bx) < 0.25 * (a["width"] + b["width"])
 
 
 def nms(boxes, labels, scores):
@@ -100,7 +102,7 @@ def nms(boxes, labels, scores):
                  if iou(boxes[best], boxes[i]) <= NMS_IOU
                  and check_overlap(boxes[best], boxes[i]) < 0.5
                  and check_overlap(boxes[i], boxes[best]) < 0.5
-                 and not _same_digit(boxes[best], boxes[i])]
+                 and not _same_digit(boxes[best], boxes[i], labels[best]==labels[i])]
     return [boxes[i] for i in keep], labels[keep], scores[keep]
 
 
@@ -111,7 +113,7 @@ def _in_line(a, b):
     overlap = min(a["top"] + ha, b["top"] + hb) - max(a["top"], b["top"])
     if overlap < 0.5 * min(ha, hb):
         return False
-    gap = max(a["left"], b["left"]) - min(a["left"] + a["width"], b["left"] + b["width"])
+    gap = max(a["left"], b["left"]) - min(a["left"]+a["width"], b["left"]+b["width"])
     return gap < max(ha, hb)
 
 
@@ -147,9 +149,9 @@ def save_debug(image, proposals, labels, scores, name):
     for box, label, score in zip(proposals, labels, scores):
         x0, y0 = box["left"], box["top"]
         x1, y1 = x0 + box["width"], y0 + box["height"]
-        color = (0, 255, 0) if label != BACKGROUND and score >= LINE_SCORE else (255, 0, 0)
+        color = (0, 255, 0) if label != 10 and score >= LINE_SCORE else (255, 0, 0)
         cv2.rectangle(out, (x0, y0), (x1, y1), color, 1)
-        if label != BACKGROUND:
+        if label != 10:
             cv2.putText(out, "{} {:.2f}".format(label, score), (x0, max(y0 - 2, 10)),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.35, color, 1)
     os.makedirs(DEBUG_DIR, exist_ok=True)
@@ -163,7 +165,7 @@ def read_number(model, image, model_name):
     labels, scores = classify_boxes(model, clean, boxes, model_name)
     debug = (boxes, labels, scores)
 
-    keep = [i for i in range(len(boxes)) if labels[i] != BACKGROUND and scores[i] >= LINE_SCORE]
+    keep = [i for i in range(len(boxes)) if labels[i] != 10 and scores[i] >= LINE_SCORE]
     boxes, labels, scores = nms([boxes[i] for i in keep], labels[keep], scores[keep])
 
     row = sorted(best_line(boxes, labels, scores), key=lambda i: _center(boxes[i])[0])
@@ -171,8 +173,8 @@ def read_number(model, image, model_name):
 
 
 def _corners(b, M):
-    pts = np.array([[b["left"], b["top"]], [b["left"] + b["width"], b["top"]],
-                    [b["left"] + b["width"], b["top"] + b["height"]], [b["left"], b["top"] + b["height"]]],
+    pts = np.array([[b["left"], b["top"]], [b["left"]+b["width"], b["top"]],
+                    [b["left"]+b["width"], b["top"]+b["height"]], [b["left"], b["top"]+["height"]]],
                    dtype=np.float64)
     if M is not None:
         pts = cv2.transform(pts.reshape(-1, 1, 2), cv2.invertAffineTransform(M)).reshape(-1, 2)
@@ -180,7 +182,7 @@ def _corners(b, M):
 
 
 def detect(model, image, model_name, name):
-    """Reads the number upright; tries the other ANGLES only if a digit is not confident.
+    """Reads the number upright; tries the other angles only if a digit is not confident.
 
     Readings are compared by confident digits, then total digits. On a tie the
     earlier angle in ANGLES (the smaller rotation) is kept.

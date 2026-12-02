@@ -1,11 +1,11 @@
-"""Digit classifiers: Model A (CustomCNN, from scratch) and Model B (VGG16, pretrained)"""
+"""Digit classifiers: Model A (CustomCNN) and Model B (VGG16, pretrained)
+   Labels: 1 - 9 for target classes, 10 for background.
+"""
 import time
 
 import torch
 import torch.nn as nn
 from torchvision.models import vgg16
-
-NUM_CLASSES = 11  # digits 0-9 and background (10)
 
 
 def _conv_block(in_channels, out_channels):
@@ -18,7 +18,6 @@ def _conv_block(in_channels, out_channels):
         nn.ReLU(inplace=True),
         nn.MaxPool2d(2),
     )
-
 
 class ModelA(nn.Module):
     """CustomCNN for 32x32 crops.
@@ -36,7 +35,7 @@ class ModelA(nn.Module):
         )
         self.pool = nn.AdaptiveAvgPool2d(1)
         self.dropout = nn.Dropout(dropout)
-        self.classifier = nn.Linear(widths[2], NUM_CLASSES)
+        self.classifier = nn.Linear(widths[2], 11)
 
     def forward(self, x):
         x = self.features(x)        # (N, 128, 4, 4)
@@ -59,7 +58,7 @@ class ModelB(nn.Module):
             nn.Linear(512, hidden),
             nn.ReLU(inplace=True),
             nn.Dropout(dropout),
-            nn.Linear(hidden, NUM_CLASSES),
+            nn.Linear(hidden, 11),
         )
 
     def forward(self, x):
