@@ -1,8 +1,7 @@
 """End-to-end evaluation of run.py on SVHN test photos: sequence accuracy and proposal recall
-
+    Example Usages:
     python -m experiments.evaluate --n 200 --tag baseline
     python -m experiments.evaluate --n 200 --recall-only --delta 3 --channels hsv
-    python -m experiments.evaluate --n 300 --seed 1 --tag diag --diagnose
     python -m experiments.evaluate --n 300 --seed 1 --tag rcnn_width --diagnose --same-digit width --weights weights/CustomCNN-50-Epochs-RCNN.pt
 """
 import argparse

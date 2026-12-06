@@ -12,12 +12,13 @@ from preprocess.preprocess import crop_digit, iou, check_overlap
 from training.Dataset import normalize_crop, normalize_imagenet
 from training.models import ModelA, ModelB
 
-os.chdir(os.path.dirname(os.path.abspath(__file__)))
-
 # I/O directories
 INPUT_DIR = "input_images"
 OUTPUT_DIR = "graded_images"
 DEBUG_DIR = os.path.join("output", "debug")
+
+FAILURE_DIR = os.path.join(INPUT_DIR, "failures")
+FAILURE_OUT = "failure_images"
 
 MODEL = "a"  # "a" = CustomCNN, "b" = VGG16
 WEIGHTS = {"a": os.path.join("weights", "CustomCNN-50-Epochs.pt"),
@@ -29,6 +30,7 @@ NMS_IOU = 0.3
 SAME_DIGIT = "height"  # NMS duplicate rule: "height" (centers < 0.45 h), "width" (centers < half the mean width)
                        # or "label" (height rule for boxes with the same label, width rule otherwise)
 ANGLES = [0, -30, 30, -60, 60]  # upright first, then larger rotations
+DENOISE = True
 
 MSER_DELTA = 2
 MSER_MIN_AREA = 30
@@ -37,23 +39,22 @@ SAVE_DEBUG = False # Debug output
 
 
 def load_model(name):
-    model = ModelA() if name == "a" else ModelB(pretrained=False)
+    model = ModelA() if name == "a" else ModelB()
     model.load_state_dict(torch.load(WEIGHTS[name], map_location="cpu"))
     model.eval()
     return model
 
-
 def propose(image):
     """Denoises the image and returns the MSER proposals after each stage."""
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
-    clean = denoise(image, estimate_noise(gray))
+    clean = denoise(image, estimate_noise(gray)) if DENOISE else image
     lit = fix_lighting(clean)
 
     stages = {}
     stages["mser"] = mser_boxes(proposal_channels(lit, MSER_CHANNELS), min_area=MSER_MIN_AREA, delta=MSER_DELTA)
     stages["filter"] = filter_boxes(stages["mser"], image.shape)
     stages["dedupe"] = dedupe(stages["filter"])
-    stages["windows"] = [w for b in stages["dedupe"] for w in window_boxes(b, image.shape)]
+    stages["windows"] = [w for b in stages["dedupe"] for w in window_boxes(b)]
     return clean, stages
 
 
@@ -117,7 +118,7 @@ def _in_line(a, b):
     return gap < max(ha, hb)
 
 
-def best_line(boxes, labels, scores):
+def best_line(boxes, scores):
     """Hysteresis grouping: confident digits start a row, weaker digits in line with it join.
 
     Returns the indices of the row with the most digits (ties: higher mean confidence).
@@ -168,13 +169,13 @@ def read_number(model, image, model_name):
     keep = [i for i in range(len(boxes)) if labels[i] != 10 and scores[i] >= LINE_SCORE]
     boxes, labels, scores = nms([boxes[i] for i in keep], labels[keep], scores[keep])
 
-    row = sorted(best_line(boxes, labels, scores), key=lambda i: _center(boxes[i])[0])
+    row = sorted(best_line(boxes, scores), key=lambda i: _center(boxes[i])[0])
     return [boxes[i] for i in row], [int(labels[i]) for i in row], [float(scores[i]) for i in row], debug
 
 
 def _corners(b, M):
     pts = np.array([[b["left"], b["top"]], [b["left"]+b["width"], b["top"]],
-                    [b["left"]+b["width"], b["top"]+b["height"]], [b["left"], b["top"]+["height"]]],
+                    [b["left"]+b["width"], b["top"]+b["height"]], [b["left"], b["top"]+b["height"]]],
                    dtype=np.float64)
     if M is not None:
         pts = cv2.transform(pts.reshape(-1, 1, 2), cv2.invertAffineTransform(M)).reshape(-1, 2)
@@ -221,28 +222,49 @@ def annotate(image, corners, labels, text):
                 cv2.FONT_HERSHEY_SIMPLEX, font * 1.2, (0, 0, 255), thick + 1)
     return out
 
+def run(input_dir, output_dir, model_name):
+    if not os.path.exists(WEIGHTS[model_name]):
+        raise SystemExit("missing weights file: " + WEIGHTS[model_name])
+    if not os.path.isdir(input_dir):
+        raise SystemExit("missing folder: " + input_dir)
+
+    model = load_model(model_name)
+    os.makedirs(output_dir, exist_ok=True)
+    results = []
+
+    for f in sorted(os.listdir(input_dir)):
+        if not f.lower().endswith((".png", ".jpg", ".jpeg")):
+            continue
+        name = os.path.splitext(f)[0] + ".png"
+        image = cv2.imread(os.path.join(input_dir, f))
+        image = limit_size(image)
+        text, corners, labels = detect(model, image, model_name, name)
+        out = annotate(image, corners, labels, text)
+        cv2.imwrite(os.path.join(output_dir, name), out)
+        results.append(out)
+
+    print("Images written to:", output_dir)
+    return results
+
+def stack(top, bottom, gap=15):
+    """Scales both strips to the same width and stacks them, with a white gap between."""
+    width = max(top.shape[1], bottom.shape[1])
+    rows = [cv2.resize(s, (width, int(s.shape[0] * width / s.shape[1]))) for s in (top, bottom)]
+    return np.vstack([rows[0], np.full((gap, width, 3), 255, np.uint8), rows[1]])
+
+def figure_3(images, height=600, gap=15):
+    row = []
+    for image in images:
+        width = int(image.shape[1] * height / image.shape[0])
+        row.append(cv2.resize(image, (width, height), interpolation=cv2.INTER_AREA))
+        row.append(np.full((height, gap, 3), 255, np.uint8))  # white gap
+    return np.hstack(row[:-1])
 
 if __name__ == "__main__":
-    if not os.path.exists(WEIGHTS[MODEL]):
-        raise SystemExit("missing weights file: " + WEIGHTS[MODEL])
-    if not os.path.isdir(INPUT_DIR):
-        raise SystemExit("missing folder: " + INPUT_DIR)
+    start = time.time()
+    os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
-    os.makedirs(OUTPUT_DIR, exist_ok=True)
-    model = load_model(MODEL)
-
-    for i in range(1, 6):
-        name = "{}.png".format(i)
-        matches = [f for f in os.listdir(INPUT_DIR) if os.path.splitext(f)[0] == str(i)]
-        image = cv2.imread(os.path.join(INPUT_DIR, matches[0])) if matches else None
-        if image is None:
-            print(name + ": not found, skipped")
-            continue
-
-        start = time.time()
-        image = limit_size(image)
-        text, corners, labels = detect(model, image, MODEL, name)
-        cv2.imwrite(os.path.join(OUTPUT_DIR, name), annotate(image, corners, labels, text))
-        print("{}: {} ({:.1f} s)".format(name, text if text else "no digits", time.time() - start))
-
-    print("Images written to:", OUTPUT_DIR)
+    successes = run(INPUT_DIR, OUTPUT_DIR, MODEL)
+    failures = run(FAILURE_DIR, FAILURE_OUT, MODEL)
+    cv2.imwrite(os.path.join(FAILURE_OUT, "figure_3.png"), stack(figure_3(successes), figure_3(failures)))
+    print("Time Elapsed: {:.1f} s".format(time.time() - start))

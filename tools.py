@@ -5,7 +5,7 @@ import numpy as np
 from preprocess.preprocess import iou
 
 
-def proposal_channels(image, mode="gray"):
+def proposal_channels(image, mode):
     """Images to run MSER on: gray, plus saturation ("hsv") or each color channel ("bgr")."""
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     if mode == "hsv":
@@ -17,8 +17,6 @@ def proposal_channels(image, mode="gray"):
 
 def mser_boxes(channels, min_area=30, max_area_ratio=0.25, delta=5):
     """MSER boxes from each channel and its inverse (dark-on-light and light-on-dark digits)."""
-    if isinstance(channels, np.ndarray):
-        channels = [channels]
     h, w = channels[0].shape[:2]
 
     mser = cv2.MSER_create()
@@ -56,7 +54,7 @@ def dedupe(boxes, max_iou=0.7):
     return kept
 
 
-def window_boxes(box, image_shape, aspect=0.45, step=0.25):
+def window_boxes(box, aspect=0.45, step=0.25):
     """Splits a box too wide for one digit (touching digits like "19") into digit-width windows."""
     h = box["height"]
     w = max(1, int(round(h*aspect)))

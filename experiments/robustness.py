@@ -20,8 +20,8 @@ from tools import rotate_image
 from experiments.evaluate import pick_images, TEST_DIR, LABELS_PATH, OUT_DIR
 
 LEVELS = {
-    "noise": [0, 10, 20, 30, 40],               # Gaussian sigma, pipeline with denoising
-    "noise_no_denoise": [0, 10, 20, 30, 40],    # same, denoising switched off
+    "noise": [0, 10, 20, 30, 40],               # Gaussian sigma
+    "noise_no_denoise": [0, 10, 20, 30, 40],    # Denoising off
     "brightness": [0.3, 0.5, 0.7, 1.0, 1.3, 1.6],
     "rotation": [0, 15, 30, 45, 60, 90],        # degrees
     "scale": [1.0, 0.75, 0.5, 0.35, 0.25],      # size of the photo inside a frame of the same size
@@ -68,28 +68,22 @@ if __name__ == "__main__":
 
     os.makedirs(OUT_DIR, exist_ok=True)
     out_path = os.path.join(OUT_DIR, "robustness.csv")
-    new_file = not os.path.exists(out_path)
-    denoise = run.denoise
 
-    for kind in args.types:
-        run.denoise = (lambda image, sigma: image) if kind == "noise_no_denoise" else denoise
-        for level in LEVELS[kind]:
-            rng = np.random.RandomState(0)  # same noise and placement for every run
-            correct, seconds = 0, []
-            for name in names:
-                image = perturb(originals[name], kind, level, rng)
-                start = time.time()
-                predicted = run.detect(model, image, run.MODEL, name)[0]
-                seconds.append(time.time() - start)
-                correct += (predicted == truth[name])
-            accuracy = correct / float(len(names))
-            print("{} {}: accuracy {:.3f}, {:.2f} s per photo".format(kind, level, accuracy, np.mean(seconds)))
-
-            with open(out_path, "a", newline="") as f:
-                writer = csv.writer(f)
-                if new_file:
-                    writer.writerow(["perturbation", "level", "accuracy", "photos", "seconds", "same_digit"])
-                    new_file = False
+    with open(out_path, "w", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["perturbation", "level", "accuracy", "photos", "seconds", "same_digit"])
+        for kind in args.types:
+            run.DENOISE = kind != "noise_no_denoise"
+            for level in LEVELS[kind]:
+                rng = np.random.RandomState(0)
+                correct, seconds = 0, []
+                for name in names:
+                    image = perturb(originals[name], kind, level, rng)
+                    start = time.time()
+                    predicted = run.detect(model, image, run.MODEL, name)[0]
+                    seconds.append(time.time() - start)
+                    correct += (predicted == truth[name])
+                accuracy = correct / len(names)
+                print("{} {}: accuracy {:.3f}, {:.2f} s per photo".format(kind, level, accuracy, np.mean(seconds)))
                 writer.writerow([kind, level, round(accuracy, 4), len(names), round(np.mean(seconds), 2), run.SAME_DIGIT])
-    run.denoise = denoise
     print("saved", out_path)

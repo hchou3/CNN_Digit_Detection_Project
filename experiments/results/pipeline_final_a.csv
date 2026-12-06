@@ -1,0 +1,301 @@
+image,truth,predicted,result,seconds,oracle_boxes,oracle_labels,lost_at
+33.png,29,29,correct,0.4,29,,
+185.png,2,2,correct,0.2,2,2,
+194.png,9,9,correct,0.34,9,9,
+243.png,322,322,correct,1.39,322,,
+339.png,28,28,correct,0.43,28,28,
+380.png,124,124,correct,0.45,124,1,
+505.png,27,27,correct,3.43,,27,
+506.png,28,28,correct,13.27,,28,
+510.png,14,14,correct,0.19,4,1,
+521.png,67,7,missing digits,0.38,7,6,lost in nms / grouping
+583.png,64,4,missing digits,0.46,,64,misread or low score
+637.png,42,42,correct,1.6,42,4,
+650.png,24,24,correct,1.38,4,24,
+653.png,3,3,correct,0.12,3,3,
+708.png,113,13,missing digits,0.44,13,13,lost in nms / grouping
+736.png,108,108,correct,5.65,108,108,
+750.png,7,111,extra digits,4.57,,7,extra digit
+774.png,33,3,missing digits,0.93,3,33,lost in nms / grouping
+813.png,5,1061,extra digits,8.07,,5,misread or low score
+861.png,13,13,correct,2.33,13,1,
+866.png,72,2,missing digits,0.6,2,7,lost in nms / grouping
+987.png,1639,139,missing digits,1.01,139,139,lost in nms / grouping
+1048.png,24,24,correct,1.38,2,2,
+1157.png,32,32,correct,0.46,32,2,
+1200.png,22,22,correct,2.37,2,22,
+1224.png,5,56,extra digits,0.24,5,5,extra digit
+1231.png,59,159,extra digits,387.45,,59,misread or low score
+1292.png,62,62,correct,0.35,62,62,
+1316.png,23,23,correct,1.17,23,23,
+1426.png,1933,1933,correct,0.39,933,933,
+1493.png,22,422,extra digits,0.57,22,2,extra digit
+1523.png,14,14,correct,1.09,4,4,
+1553.png,18,118,extra digits,104.05,18,18,extra digit
+1566.png,45,45,correct,0.55,45,,
+1577.png,10,10,correct,7.71,0,1,
+1658.png,3,11,extra digits,11.99,,3,misread or low score
+1753.png,77,77,correct,2.62,77,77,
+1801.png,34,34,correct,0.3,34,34,
+1946.png,37,37,correct,0.65,37,37,
+2001.png,55,55,correct,0.9,,,
+2014.png,1,1,correct,0.13,1,1,
+2039.png,2,2,correct,0.51,,2,
+2094.png,2,2,correct,0.77,2,,
+2141.png,27,27,correct,0.8,2,27,
+2143.png,6,6,correct,0.28,6,6,
+2196.png,33,33,correct,0.4,33,33,
+2314.png,21,2,missing digits,0.63,2,21,misread or low score
+2353.png,370,30,missing digits,1.83,30,30,lost in nms / grouping
+2374.png,19,19,correct,3.98,9,,
+2465.png,21,21,correct,1.06,21,21,
+2467.png,21,2,missing digits,0.39,2,21,misread or low score
+2579.png,20,2,missing digits,0.75,2,2,not proposed
+2601.png,18,18,correct,6.18,,,
+2646.png,175,175,correct,2.41,15,175,
+2652.png,19,19,correct,0.45,19,19,
+2684.png,3,3,correct,0.97,3,3,
+2727.png,40,40,correct,3.01,40,4,
+2776.png,12,12,correct,0.66,2,2,
+2797.png,2,2,correct,0.3,2,2,
+2835.png,15,15,correct,0.34,15,15,
+2871.png,36,36,correct,1.63,36,3,
+2897.png,41,4,missing digits,0.8,4,41,misread or low score
+2909.png,50,50,correct,0.59,50,50,
+2928.png,664,664,correct,0.49,664,66,
+2969.png,27,2,missing digits,0.37,2,27,misread or low score
+3015.png,157,57,missing digits,0.46,17,57,not proposed
+3023.png,30,30,correct,0.37,30,30,
+3036.png,1084,1084,correct,0.42,1084,108,
+3091.png,9,29,extra digits,4.0,9,9,extra digit
+3109.png,5,5,correct,0.4,5,,
+3182.png,125,5,missing digits,0.5,5,25,not proposed
+3188.png,125,15,missing digits,1.43,12,25,not proposed
+3230.png,32,32,correct,1.02,32,32,
+3249.png,6,6,correct,0.47,6,6,
+3274.png,9,19,extra digits,10.49,,,not proposed
+3299.png,95,95,correct,0.78,95,95,
+3317.png,368,36,missing digits,0.52,36,368,misread or low score
+3326.png,143,143,correct,0.51,143,3,
+3391.png,595,595,correct,0.61,,,
+3424.png,40,40,correct,1.14,40,,
+3467.png,92,92,correct,0.44,92,92,
+3693.png,162,162,correct,0.78,162,162,
+3771.png,44,44,correct,1.14,4,,
+3813.png,29,29,correct,0.31,29,29,
+3822.png,124,124,correct,5.66,14,24,
+3824.png,11,11,correct,0.16,11,11,
+3829.png,4,4,correct,0.41,4,4,
+3843.png,2,2,correct,0.38,2,2,
+3853.png,5,5,correct,0.26,5,5,
+3867.png,7,7,correct,0.43,7,7,
+3891.png,33,33,correct,1.15,33,33,
+3954.png,12,12,correct,0.37,12,12,
+3968.png,6,16,extra digits,7.55,6,6,extra digit
+4050.png,1903,0,missing digits,19.38,,0,not proposed
+4054.png,61,1,missing digits,0.59,1,6,misread or low score
+4105.png,18,18,correct,0.77,18,18,
+4221.png,51,51,correct,0.67,51,1,
+4310.png,1,1,correct,0.12,1,,
+4336.png,1063,1063,correct,0.96,1063,163,
+4466.png,37,37,correct,1.09,37,37,
+4468.png,264,264,correct,8.35,264,,
+4653.png,15,15,correct,0.47,15,5,
+4704.png,31,31,correct,0.37,31,31,
+4712.png,25,2,missing digits,1.08,5,2,lost in nms / grouping
+4721.png,9,9,correct,1.29,9,9,
+4818.png,24,24,correct,0.47,24,24,
+4839.png,118,118,correct,6.61,118,18,
+4928.png,3,3,correct,0.16,3,3,
+4931.png,23,3,missing digits,2.91,3,2,lost in nms / grouping
+4976.png,67,67,correct,0.46,67,67,
+5013.png,10,0,missing digits,1.07,0,10,misread or low score
+5016.png,6,13,extra digits,7.27,,6,misread or low score
+5063.png,40,405,extra digits,7.01,0,40,extra digit
+5077.png,84,84,correct,0.64,84,84,
+5079.png,215,1111111,extra digits,10.93,215,215,extra digit
+5107.png,28,28,correct,0.35,28,28,
+5207.png,163,153,wrong digits,7.63,13,13,other
+5274.png,26,261,extra digits,17.64,6,2,extra digit
+5278.png,74,1174,extra digits,5.96,74,74,extra digit
+5301.png,69,18,wrong digits,7.81,9,69,misread or low score
+5315.png,97,97,correct,0.7,97,97,
+5475.png,47,47,correct,1.06,47,47,
+5584.png,10,110,extra digits,7.71,10,10,extra digit
+5585.png,21,21,correct,0.62,21,21,
+5696.png,3,3,correct,0.37,3,,
+5701.png,235,235,correct,0.58,235,235,
+5715.png,39,11,wrong digits,5.59,39,,not proposed
+5723.png,16,16,correct,0.41,16,16,
+5747.png,14,14,correct,0.58,14,1,
+5757.png,18,18,correct,0.88,18,18,
+5823.png,2,2,correct,0.28,2,2,
+5835.png,8,6,wrong digits,0.5,,8,misread or low score
+5838.png,184,1844,extra digits,3.72,14,,not proposed
+5866.png,140,1401,extra digits,4.96,10,140,extra digit
+5997.png,4,4,correct,0.29,4,4,
+6023.png,130,10,missing digits,1.56,10,130,lost in nms / grouping
+6066.png,28,6,missing digits,4.48,,,not proposed
+6113.png,1,1,correct,0.24,1,1,
+6159.png,106,106,correct,0.87,106,0,
+6161.png,16,166,extra digits,0.29,1,16,extra digit
+6164.png,5,5,correct,0.87,5,5,
+6224.png,146,146,correct,0.78,146,1,
+6242.png,9,15,extra digits,20.3,9,,not proposed
+6268.png,76,1,missing digits,36.35,,,not proposed
+6273.png,10,10,correct,8.08,1,0,
+6301.png,9,9,correct,0.45,9,9,
+6311.png,27,27,correct,0.47,27,,
+6381.png,7,7,correct,0.31,7,7,
+6421.png,19,319,extra digits,7.21,19,19,extra digit
+6450.png,21,21,correct,6.73,21,21,
+6501.png,15,15,correct,0.64,15,15,
+6589.png,97,4,missing digits,0.55,7,9,not proposed
+6614.png,31,31,correct,0.33,31,31,
+6635.png,338,1,missing digits,0.96,,38,not proposed
+6696.png,9,19,extra digits,7.04,9,9,extra digit
+6790.png,56,56,correct,2.0,56,56,
+6823.png,27,27,correct,40.66,2,7,
+6904.png,18,8,missing digits,0.45,8,8,not proposed
+6925.png,28,28,correct,2.32,28,28,
+6961.png,12,12,correct,1.23,12,12,
+7070.png,7,9,wrong digits,10.89,,7,other
+7081.png,18,18,correct,1.01,1,8,
+7089.png,25,25,correct,2.8,25,25,
+7094.png,43,4,missing digits,0.34,4,3,misread or low score
+7095.png,22,22,correct,2.84,22,22,
+7133.png,23,23,correct,1.13,23,2,
+7154.png,700,71310,extra digits,3.04,70,0,not proposed
+7192.png,94,4,missing digits,0.48,4,94,misread or low score
+7242.png,7,,nothing found,4.35,,7,misread or low score
+7246.png,28,28,correct,1.18,28,28,
+7257.png,21,21,correct,0.53,21,21,
+7264.png,7,7,correct,0.16,7,7,
+7295.png,28,28,correct,0.36,28,28,
+7322.png,162,162,correct,0.92,162,162,
+7352.png,58,58,correct,0.51,58,58,
+7361.png,85,85,correct,0.55,85,5,
+7539.png,43,43,correct,0.29,4,43,
+7681.png,3,3,correct,0.22,3,3,
+7717.png,106,106,correct,0.61,106,106,
+7742.png,20,20,correct,1.16,20,20,
+7757.png,35,35,correct,0.76,35,3,
+7763.png,21,21,correct,2.67,21,,
+7765.png,228,228,correct,0.88,228,2,
+7809.png,39,39,correct,2.18,39,9,
+7838.png,5,5,correct,0.42,5,5,
+7861.png,84,84,correct,0.61,84,84,
+7867.png,69,69,correct,1.76,69,69,
+7887.png,65,65,correct,0.59,6,5,
+7948.png,16,1,missing digits,8.23,1,6,not proposed
+8014.png,12,12,correct,0.28,12,2,
+8145.png,27,27,correct,0.4,27,27,
+8218.png,48,48,correct,0.52,48,,
+8250.png,318,1111,extra digits,9.46,,38,misread or low score
+8255.png,32,32,correct,0.37,32,32,
+8306.png,41,41,correct,0.45,4,1,
+8316.png,13,13,correct,0.4,13,13,
+8346.png,12,12,correct,1.5,2,1,
+8390.png,62,16,wrong digits,5.22,6,6,other
+8484.png,54,4,missing digits,0.5,54,4,not proposed
+8553.png,66,66,correct,1.14,66,6,
+8590.png,5,5,correct,0.88,5,5,
+8641.png,68,68,correct,1.35,6,6,
+8644.png,55,55,correct,1.17,55,55,
+8653.png,3,13,extra digits,3.3,,3,misread or low score
+8672.png,80,30,wrong digits,3.64,0,80,misread or low score
+8690.png,15,15,correct,0.62,1,1,
+8770.png,15,5,missing digits,0.24,1,5,not proposed
+8794.png,31,31,correct,0.57,31,31,
+8817.png,19,19,correct,0.44,19,9,
+8831.png,23,2,missing digits,0.42,2,2,not proposed
+8869.png,142,142,correct,0.46,42,142,
+9079.png,33,33,correct,0.55,33,33,
+9092.png,2,2,correct,0.36,2,2,
+9201.png,19,19,correct,0.6,9,1,
+9241.png,22,22,correct,0.74,22,22,
+9263.png,20,20,correct,0.66,20,20,
+9274.png,22,22,correct,1.31,22,22,
+9360.png,80,80,correct,0.31,80,80,
+9452.png,9,9,correct,0.33,,9,
+9587.png,31,3,missing digits,0.28,3,3,lost in nms / grouping
+9651.png,71,7,missing digits,0.71,7,71,misread or low score
+9665.png,37,37,correct,1.17,37,3,
+9689.png,27,21,wrong digits,6.97,,2,misread or low score
+9741.png,75,75,correct,2.95,,75,
+9746.png,4,4,correct,0.35,4,4,
+9750.png,2,2,correct,0.42,2,2,
+9789.png,603,6051,extra digits,8.23,63,0,extra digit
+9858.png,7,7,correct,0.33,7,7,
+9891.png,4,4,correct,1.03,4,4,
+9901.png,45,45,correct,0.34,45,45,
+9908.png,59,59,correct,0.99,59,,
+10120.png,5,5,correct,0.55,5,5,
+10143.png,101,101,correct,0.29,101,101,
+10155.png,125,125,correct,0.65,125,125,
+10197.png,14,14,correct,0.46,14,14,
+10289.png,15,1,missing digits,0.87,1,1,not proposed
+10378.png,2,2,correct,0.86,2,2,
+10473.png,37,32,wrong digits,0.36,3,37,misread or low score
+10485.png,115,115,correct,12.82,1,15,
+10594.png,21,21,correct,1.42,21,21,
+10604.png,16,711,extra digits,12.42,16,6,not proposed
+10636.png,22,22,correct,0.42,22,22,
+10674.png,67,67,correct,8.01,67,,
+10707.png,40,,nothing found,4.59,,,not proposed
+10882.png,41,41,correct,0.95,4,41,
+10891.png,25,25,correct,4.41,,2,
+10907.png,45,145,extra digits,0.85,45,45,extra digit
+10926.png,21,21,correct,0.44,21,21,
+10934.png,8,8,correct,0.7,8,8,
+10980.png,12,12,correct,0.24,12,2,
+11008.png,367,37,missing digits,1.08,37,367,misread or low score
+11010.png,78,781,extra digits,10.42,78,8,not proposed
+11017.png,52,52,correct,0.29,52,,
+11154.png,72,512,extra digits,9.55,2,72,misread or low score
+11192.png,8,8,correct,0.59,8,8,
+11235.png,307,307,correct,1.48,37,30,
+11244.png,8,0,wrong digits,0.5,8,8,other
+11300.png,12,12,correct,0.34,12,12,
+11319.png,97,197,extra digits,0.59,97,9,extra digit
+11343.png,195,19,missing digits,1.33,195,19,not proposed
+11345.png,37,37,correct,3.56,7,,
+11411.png,115,111,wrong digits,29.66,5,15,not proposed
+11465.png,24,124,extra digits,0.88,,24,extra digit
+11573.png,51,51,correct,3.36,51,5,
+11619.png,98,98,correct,0.71,98,98,
+11690.png,14,14,correct,0.49,4,14,
+11779.png,18,18,correct,2.4,1,8,
+11797.png,112,112,correct,12.59,112,112,
+11942.png,15,15,correct,3.1,15,1,
+11961.png,34,34,correct,4.5,34,34,
+11975.png,6,6,correct,0.42,6,6,
+11983.png,7,7,correct,0.14,7,7,
+11986.png,18,18,correct,0.82,1,8,
+12041.png,26,2,missing digits,0.41,2,6,lost in nms / grouping
+12058.png,21,21,correct,2.89,2,2,
+12060.png,11,1,missing digits,1.69,,1,not proposed
+12088.png,32,32,correct,0.39,32,3,
+12096.png,216,216,correct,0.59,26,216,
+12103.png,111,111,correct,0.38,111,111,
+12112.png,43,43,correct,1.0,43,43,
+12284.png,19,1,missing digits,1.55,19,19,lost in nms / grouping
+12303.png,1,1,correct,1.72,1,,
+12387.png,7,17,extra digits,6.28,7,,not proposed
+12465.png,8,8,correct,0.66,,8,
+12499.png,95,95,correct,4.79,95,95,
+12505.png,5,405,extra digits,0.65,,5,extra digit
+12548.png,40,40,correct,0.28,40,40,
+12549.png,227,7,missing digits,2.45,2,22,lost in nms / grouping
+12551.png,328,2,missing digits,0.35,8,28,misread or low score
+12618.png,74,74,correct,2.01,74,74,
+12635.png,11,11,correct,2.7,,11,
+12721.png,15,15,correct,0.97,15,1,
+12759.png,48,48,correct,0.47,4,4,
+12761.png,40,40,correct,0.65,4,0,
+12794.png,47,4,missing digits,0.43,4,47,misread or low score
+12867.png,617,1,missing digits,0.26,,7,not proposed
+12905.png,9,,nothing found,5.58,,9,lost in nms / grouping
+12943.png,9,9,correct,0.61,9,,
+12975.png,40,0,missing digits,0.52,40,40,lost in nms / grouping
+13026.png,2,2,correct,1.27,2,2,
