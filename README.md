@@ -21,19 +21,18 @@ To skip the failure cases, remove the `input_images/failures` folder.
 
 ## Folders
 
-| Path                   | Contents                                                                                            |
-| ---------------------- | --------------------------------------------------------------------------------------------------- |
-| `run.py`               | The pipeline: proposals, classification, NMS, row grouping, rotation fallback                       |
-| `tools.py`             | Noise estimate, denoising, lighting fix, MSER proposals, box filters, windows                       |
-| `get_labels.py`        | Converts SVHN `digitStruct.mat` files to JSON box labels                                            |
-| `preprocess/`          | Digit and background crops, train/val split (`preprocess.py`); proposal crops (`proposal_crops.py`) |
-| `training/`            | Dataset and augmentation, Model A and Model B, training loop                                        |
-| `experiments/`         | Evaluation, oracle analysis, robustness sweep, plots, graded image selection                        |
-| `experiments/results/` | Training histories and pipeline CSVs used in the report                                             |
-| `input_images/`        | Graded photos (1-5) and failure photos                                                              |
-| `weights/`             | Trained weights (download from GT Box)                                                              |
+`run.py`: The pipeline: proposals, classification, NMS, row grouping, rotation fallback  
+`tools.py`: Noise estimate, denoising, lighting fix, MSER proposals, box filters, windows
+`get_labels.py`: Converts SVHN `digitStruct.mat` files to JSON box labels
+`preprocess/`: Digit and background crops, train/val split (`preprocess.py`); proposal crops (`proposal_crops.py`)
 
-## Reproducing the results
+`training/`: Dataset and augmentation, Model A and Model B, training loop
+`experiments/`: Evaluation, oracle analysis, robustness sweep, plots
+`experiments/results/`: Training histories and pipeline CSVs used in the report
+`input_images/`: Includes photos to be graded(1-5) and failure photos
+`weights/`: Put weights from GTBox here
+
+## Reproducing results
 
 Download SVHN Format 1 (`train.tar.gz`, `test.tar.gz`) from http://ufldl.stanford.edu/housenumbers/
 and extract them to `data/train` and `data/test`. Run every command from the repository folder.
