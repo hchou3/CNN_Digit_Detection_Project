@@ -33,7 +33,6 @@ def why_dropped(boxes, scores, i):
 
 
 if __name__ == "__main__":
-    run.SAVE_DEBUG = False
     with open(LABELS_PATH) as f:
         labels = json.load(f)
     with open(CSV_PATH) as f:

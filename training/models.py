@@ -1,5 +1,5 @@
 """Digit classifiers: Model A (CustomCNN) and Model B (VGG16, pretrained)
-   Labels: 1 - 9 for target classes, 10 for background.
+   Labels: 0 - 9 for target classes, 10 for background.
 """
 import time
 
@@ -27,7 +27,7 @@ class ModelA(nn.Module):
     """
 
     def __init__(self, widths=(32, 64, 128), dropout=0.3):
-        super(ModelA, self).__init__()
+        super().__init__()
         self.features = nn.Sequential(
             _conv_block(3, widths[0]),
             _conv_block(widths[0], widths[1]),
@@ -51,7 +51,7 @@ class ModelB(nn.Module):
     """
 
     def __init__(self, pretrained=False, hidden=256, dropout=0.5):
-        super(ModelB, self).__init__()
+        super().__init__()
         self.features = vgg16(pretrained=pretrained).features
         self.pool = nn.AdaptiveAvgPool2d(1)
         self.head = nn.Sequential(

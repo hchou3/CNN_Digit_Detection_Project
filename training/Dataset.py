@@ -17,32 +17,32 @@ def normalize_imagenet(crop):
     return torch.from_numpy(np.ascontiguousarray(rgb.transpose(2, 0, 1)))
 
 def normalize_crop(crop):
-        rgb = cv2.cvtColor(crop, cv2.COLOR_BGR2RGB).astype(np.float32)
-        rgb = (rgb - rgb.mean()) / (rgb.std() + 1e-6)
-        return torch.from_numpy(np.ascontiguousarray(rgb.transpose(2, 0, 1)))
+    rgb = cv2.cvtColor(crop, cv2.COLOR_BGR2RGB).astype(np.float32)
+    rgb = (rgb - rgb.mean()) / (rgb.std() + 1e-6)
+    return torch.from_numpy(np.ascontiguousarray(rgb.transpose(2, 0, 1)))
 
 def augment(crop, max_angle=30, max_shift=4, max_noise=20):
-        """Applies a random rotation, shift, lighting change, noise and blur."""
+    """Applies a random rotation, shift, lighting change, noise and blur."""
 
-        h, w = crop.shape[:2]
+    h, w = crop.shape[:2]
 
-        angle = np.random.uniform(-max_angle, max_angle)
-        scale = np.random.uniform(0.9, 1.1)       
-        M = cv2.getRotationMatrix2D((w/2, h/2), angle, scale)
-        M[:, 2] += np.random.uniform(-max_shift, max_shift, 2)
-        out = cv2.warpAffine(crop, M, (w, h), borderMode=cv2.BORDER_REPLICATE)
+    angle = np.random.uniform(-max_angle, max_angle)
+    scale = np.random.uniform(0.9, 1.1)       
+    M = cv2.getRotationMatrix2D((w/2, h/2), angle, scale)
+    M[:, 2] += np.random.uniform(-max_shift, max_shift, 2)
+    out = cv2.warpAffine(crop, M, (w, h), borderMode=cv2.BORDER_REPLICATE)
 
-        out = out.astype(np.float32)
-        out = out * np.random.uniform(0.6, 1.4) + np.random.uniform(-30, 30)
-        out = np.clip(out, 0, 255)
-        out = 255.0 * (out / 255.0)** np.random.uniform(0.7, 1.5)
+    out = out.astype(np.float32)
+    out = out * np.random.uniform(0.6, 1.4) + np.random.uniform(-30, 30)
+    out = np.clip(out, 0, 255)
+    out = 255.0 * (out / 255.0)** np.random.uniform(0.7, 1.5)
 
-        if np.random.rand() < 0.5:
-            out = out + np.random.normal(0, np.random.uniform(0, max_noise), out.shape)
-        if np.random.rand() < 0.2:
-            out = cv2.GaussianBlur(out, (3, 3), 0)
+    if np.random.rand() < 0.5:
+        out = out + np.random.normal(0, np.random.uniform(0, max_noise), out.shape)
+    if np.random.rand() < 0.2:
+        out = cv2.GaussianBlur(out, (3, 3), 0)
 
-        return np.clip(out, 0, 255).astype(np.uint8)
+    return np.clip(out, 0, 255).astype(np.uint8)
 
 class DigitDataset(Dataset):
     def __init__(self, path, train=False, size=32, norm="crop"):

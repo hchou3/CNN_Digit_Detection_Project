@@ -1,4 +1,3 @@
-"""Final Project: Digit Detection and Recognition with CNNs"""
 import os
 import time
 
@@ -15,7 +14,6 @@ from training.models import ModelA, ModelB
 # I/O directories
 INPUT_DIR = "input_images"
 OUTPUT_DIR = "graded_images"
-DEBUG_DIR = os.path.join("output", "debug")
 
 FAILURE_DIR = os.path.join(INPUT_DIR, "failures")
 FAILURE_OUT = "failure_images"
@@ -35,8 +33,6 @@ DENOISE = True
 MSER_DELTA = 2
 MSER_MIN_AREA = 30
 MSER_CHANNELS = "bgr"  # "gray", "hsv" or "bgr"
-SAVE_DEBUG = False # Debug output
-
 
 def load_model(name):
     model = ModelA() if name == "a" else ModelB()
@@ -51,7 +47,7 @@ def propose(image):
     lit = fix_lighting(clean)
 
     stages = {}
-    stages["mser"] = mser_boxes(proposal_channels(lit, MSER_CHANNELS), min_area=MSER_MIN_AREA, delta=MSER_DELTA)
+    stages["mser"] = mser_boxes(proposal_channels(lit, MSER_CHANNELS), MSER_MIN_AREA, MSER_DELTA)
     stages["filter"] = filter_boxes(stages["mser"], image.shape)
     stages["dedupe"] = dedupe(stages["filter"])
     stages["windows"] = [w for b in stages["dedupe"] for w in window_boxes(b)]
@@ -78,7 +74,7 @@ def classify_boxes(model, image, boxes, name):
 
 
 def _center(b):
-    return b["left"] + (b["width"] / 2.0), b["top"] + (b["height"] / 2.0)
+    return b["left"] + (b["width"] / 2), b["top"] + (b["height"] / 2)
 
 
 def _same_digit(a, b, same_label=False):
@@ -144,21 +140,6 @@ def best_line(boxes, scores):
     return best
 
 
-def save_debug(image, proposals, labels, scores, name):
-    """Blue: every proposal. Green: candidate digits, with class and confidence."""
-    out = image.copy()
-    for box, label, score in zip(proposals, labels, scores):
-        x0, y0 = box["left"], box["top"]
-        x1, y1 = x0 + box["width"], y0 + box["height"]
-        color = (0, 255, 0) if label != 10 and score >= LINE_SCORE else (255, 0, 0)
-        cv2.rectangle(out, (x0, y0), (x1, y1), color, 1)
-        if label != 10:
-            cv2.putText(out, "{} {:.2f}".format(label, score), (x0, max(y0 - 2, 10)),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.35, color, 1)
-    os.makedirs(DEBUG_DIR, exist_ok=True)
-    cv2.imwrite(os.path.join(DEBUG_DIR, "debug_" + name), out)
-
-
 def read_number(model, image, model_name):
     """Proposals -> CNN -> thresholds -> NMS -> best row, on one upright image."""
     clean, stages = propose(image)
@@ -170,7 +151,7 @@ def read_number(model, image, model_name):
     boxes, labels, scores = nms([boxes[i] for i in keep], labels[keep], scores[keep])
 
     row = sorted(best_line(boxes, scores), key=lambda i: _center(boxes[i])[0])
-    return [boxes[i] for i in row], [int(labels[i]) for i in row], [float(scores[i]) for i in row], debug
+    return [boxes[i] for i in row], [int(labels[i]) for i in row], [scores[i] for i in row]
 
 
 def _corners(b, M):
@@ -182,7 +163,7 @@ def _corners(b, M):
     return pts
 
 
-def detect(model, image, model_name, name):
+def detect(model, image, model_name):
     """Reads the number upright; tries the other angles only if a digit is not confident.
 
     Readings are compared by confident digits, then total digits. On a tie the
@@ -191,17 +172,15 @@ def detect(model, image, model_name, name):
     best = None
     for angle in ANGLES:
         rotated, M = rotate_image(image, angle) if angle else (image, None)
-        boxes, labels, scores, debug = read_number(model, rotated, model_name)
+        boxes, labels, scores = read_number(model, rotated, model_name)
         confident = sum(s >= MIN_SCORE for s in scores)
         key = (confident, len(labels))
         if best is None or key > best[0]:
-            best = (key, rotated, M, boxes, labels, debug)
+            best = (key, M, boxes, labels)
         if angle == 0 and labels and confident == len(labels):
             break
 
-    _, rotated, M, boxes, labels, debug = best
-    if SAVE_DEBUG:
-        save_debug(rotated, debug[0], debug[1], debug[2], name)
+    _, M, boxes, labels = best
 
     text = "".join(str(l) for l in labels)
     return text, [_corners(b, M) for b in boxes], labels
@@ -223,13 +202,9 @@ def annotate(image, corners, labels, text):
     return out
 
 def run(input_dir, output_dir, model_name):
-    if not os.path.exists(WEIGHTS[model_name]):
-        raise SystemExit("missing weights file: " + WEIGHTS[model_name])
-    if not os.path.isdir(input_dir):
-        raise SystemExit("missing folder: " + input_dir)
+    os.makedirs(output_dir, exist_ok=True)
 
     model = load_model(model_name)
-    os.makedirs(output_dir, exist_ok=True)
     results = []
 
     for f in sorted(os.listdir(input_dir)):
@@ -238,7 +213,8 @@ def run(input_dir, output_dir, model_name):
         name = os.path.splitext(f)[0] + ".png"
         image = cv2.imread(os.path.join(input_dir, f))
         image = limit_size(image)
-        text, corners, labels = detect(model, image, model_name, name)
+        text, corners, labels = detect(model, image, MODEL)
+        print("{}: {}".format(f, text if text else "no digits"))
         out = annotate(image, corners, labels, text)
         cv2.imwrite(os.path.join(output_dir, name), out)
         results.append(out)
@@ -265,6 +241,6 @@ if __name__ == "__main__":
     os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
     successes = run(INPUT_DIR, OUTPUT_DIR, MODEL)
-    failures = run(FAILURE_DIR, FAILURE_OUT, MODEL)
-    cv2.imwrite(os.path.join(FAILURE_OUT, "figure_3.png"), stack(figure_3(successes), figure_3(failures)))
+    #failures = run(FAILURE_DIR, FAILURE_OUT, MODEL)
+    #cv2.imwrite(os.path.join(FAILURE_OUT, "figure_3.png"), stack(figure_3(successes), figure_3(failures)))
     print("Time Elapsed: {:.1f} s".format(time.time() - start))

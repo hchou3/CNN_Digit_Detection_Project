@@ -56,7 +56,6 @@ if __name__ == "__main__":
     parser.add_argument("--same-digit", default=run.SAME_DIGIT, choices=["height", "width", "label"])
     args = parser.parse_args()
 
-    run.SAVE_DEBUG = False
     run.SAME_DIGIT = args.same_digit
     with open(LABELS_PATH) as f:
         labels = json.load(f)
@@ -80,7 +79,7 @@ if __name__ == "__main__":
                 for name in names:
                     image = perturb(originals[name], kind, level, rng)
                     start = time.time()
-                    predicted = run.detect(model, image, run.MODEL, name)[0]
+                    predicted = run.detect(model, image, run.MODEL)[0]
                     seconds.append(time.time() - start)
                     correct += (predicted == truth[name])
                 accuracy = correct / len(names)

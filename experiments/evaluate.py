@@ -47,7 +47,7 @@ def _group(boxes, labels, scores):
     if not keep:
         return ""
     boxes, labels, scores = run.nms([boxes[i] for i in keep], labels[keep], scores[keep])
-    row = sorted(run.best_line(boxes, labels, scores), key=lambda i: run._center(boxes[i])[0])
+    row = sorted(run.best_line(boxes, scores), key=lambda i: run._center(boxes[i])[0])    
     return "".join(str(int(labels[i])) for i in row)
 
 
@@ -119,7 +119,6 @@ if __name__ == "__main__":
     run.MIN_SCORE, run.LINE_SCORE, run.SAME_DIGIT = args.min_score, args.line_score, args.same_digit
     if args.weights:
         run.WEIGHTS[args.model] = args.weights
-    run.SAVE_DEBUG = False
     print("MSER settings: delta {}, min_area {}, channels {}".format(args.delta, args.min_area, args.channels))
     print("weights: {}, same-digit rule: {}".format(run.WEIGHTS[args.model], run.SAME_DIGIT))
 
@@ -147,7 +146,7 @@ if __name__ == "__main__":
             continue
 
         start = time.time()
-        predicted, _, _ = run.detect(model, image, args.model, name)
+        predicted, _, _ = run.detect(model, image, args.model)
         row = [name, truth, predicted, error_type(truth, predicted), round(time.time() - start, 2)]
         if args.diagnose:
             row += diagnose(model, args.model, clean, stages, digits, truth, predicted)

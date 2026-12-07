@@ -46,7 +46,7 @@ def build_digit_crops(image_dir, labels):
     return np.array(X, dtype=np.uint8), np.array(y, dtype=np.int64), names
 
 def iou(box_a, box_b):
-    """Intersection of Union of two squares"""
+    """Intersection over Union of two squares"""
     ax0, ay0 = box_a["left"], box_a["top"]
     ax1, ay1 = ax0 + box_a["width"], ay0 + box_a["height"]
     
@@ -60,7 +60,7 @@ def iou(box_a, box_b):
     return inter / union
 
 def check_overlap(box, digit):
-    """Find fraction of digit square that lies on another """
+    "Share of digit's area that lies inside box."
     inter_w = max(0, min(box["left"]+box["width"], digit["left"]+digit["width"]) - max(box["left"], digit["left"]))
     inter_h = max(0, min(box["top"]+box["height"], digit["top"]+digit["height"]) - max(box["top"], digit["top"]))
     return (inter_w * inter_h) / (digit["width"] * digit["height"])

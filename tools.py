@@ -15,7 +15,7 @@ def proposal_channels(image, mode):
     return [gray]
 
 
-def mser_boxes(channels, min_area=30, max_area_ratio=0.25, delta=5):
+def mser_boxes(channels, min_area, delta, max_area_ratio=0.25):
     """MSER boxes from each channel and its inverse (dark-on-light and light-on-dark digits)."""
     h, w = channels[0].shape[:2]
 
@@ -93,7 +93,7 @@ def limit_size(image, min_side=300, max_side=1200):
 
 
 def estimate_noise(gray):
-    """Gaussian noise sigma from the median absolute deviation of the Laplacian P."""
+    """Gaussian noise sigma from the median absolute deviation of the Laplacian"""
     lap = cv2.Laplacian(gray, cv2.CV_64F)
     mad = np.median(np.abs(lap - np.median(lap)))
     
